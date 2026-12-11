@@ -38,6 +38,7 @@ def colour_chunks(db: Session, document_id: int, user_id: int) -> dict:
     page_weights: dict[int, float] = {}
     for chunk in chunks:
         tag = tags.get(chunk.id)
+        notation_changes = list(tag.notation_changes or []) if tag is not None else []
         if tag is None:
             colour, reason, concept_ids = "GREY", "This paragraph has no concept tags.", []
         else:
@@ -89,6 +90,7 @@ def colour_chunks(db: Session, document_id: int, user_id: int) -> dict:
             "bboxes": bboxes,
             "concept_ids": concept_ids,
             "text": chunk.text,
+            "notation_changes": notation_changes,
         })
 
     effective = round(sum(page_weights.values()), 2)

@@ -139,7 +139,7 @@ class PatternProgress(Base):
     __tablename__ = "pattern_progress"
     id: Mapped[int] = pk(); user_id: Mapped[int] = fk("users"); pattern_id: Mapped[int] = fk("patterns")
     variants_correct: Mapped[int] = mapped_column(Integer, default=0); axes_covered: Mapped[list] = mapped_column(JSON, default=list)
-    status: Mapped[str] = mapped_column(String(12), default="fog")     # fog | explored | cleared
+    status: Mapped[str] = mapped_column(String(12), default="fog")     # fog | explored | cleared | purple
 
 # ---------- Learning aids ----------
 class Refresher(Base):

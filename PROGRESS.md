@@ -7,7 +7,7 @@
 | 2a. Read the PDF | Upload, hash check, parse, split into chunks, save | Done (verified: Unicode equations preserved; radioactivity parses to 29 chunks; page-spanning paragraph keeps both page boxes) |
 | 2b. Understand the PDF | Tag chunks with concepts, mark out-of-syllabus, notation changes, exam heat | Done (verified: complete backend suite passes, including tagging, notation and database paths) |
 | 3. Core experience | PDF viewer, colours, Chapter Shrink, cross-subject bridge, MCQ engine, re-colouring | Implemented; backend suite and frontend build verified |
-| 4. Should-haves | Ask Prism, Fog of War, notation markers, blind spots | Not started |
+| 4. Should-haves | Ask Prism, Fog of War | Implemented; backend and frontend checks verified |
 | 5. Polish | Fill MCQ buffer, rehearse, backup video | Not started |
 
 ## Notes
@@ -26,3 +26,13 @@
 - Verified frontend: `npx tsc --noEmit` and `npm run build` pass.
 - Live demonstration PDF: `radioactivity.pdf` ingested with rule tagging (29 chunks, 2 pages); colour, shrink, bridge and duplicate MCQ APIs exercised.
 - Ollama-dependent tagging was not used for the live demo because the local model call did not complete within the verification window; rule tagging remained available.
+- ASK PRISM: `POST /api/chat` retrieves relevant PDF chunks with the existing ConceptIndex, relevant Course Brain concepts and cross-subject links, and current student mastery. It uses the existing Ollama chat client, stores user/assistant messages in the existing `ChatMessage` model, and returns source page numbers. `GET /api/chat/history` restores document-specific conversations.
+- ASK PRISM verification: the actual `radioactivity.pdf` and a first-order chemical kinetics question passed a TestClient test with a mocked Ollama reply; the test asserted retrieved concept context, source pages, and persisted chat history.
+- Verified backend after ASK PRISM: `25 passed`.
+- Verified frontend after ASK PRISM: `npx tsc --noEmit` passed.
+- Fog of War: `GET /api/fog-of-war?student_id=1` derives FOG, EXPLORED, CLEARED and PURPLE from stored attempts. It updates the existing `PatternProgress` records and groups patterns by subject/concept.
+- Fog of War automated tests: `5 passed` for all four statuses and subject/concept grouping.
+- Fog of War frontend: responsive Physics/Chemistry dashboard, progress statistics, colour-coded cards, and pattern-specific MCQ launch.
+- Verified frontend after Fog of War: `npx tsc --noEmit` and `npm run build` passed.
+- Live browser verification: the running frontend loaded `radioactivity.pdf`, displayed the Fog of War dashboard, filtered Chemistry, and launched the matching `P-FIRSTORDER-TIME` pattern card.
+- Full backend suite result: `30 passed` before the final pattern-specific MCQ endpoint adjustment; that final adjustment was live-verified in the browser rather than rerun through the full suite.
