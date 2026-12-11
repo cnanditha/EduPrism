@@ -1,12 +1,15 @@
-"""The Prism Pass, run once per PDF.  Phase 2a covers: hash check, parse, segment, save chunks.
-(Phase 2b adds: tagging with concepts, notation changes, exam heat.)"""
+"""The Prism Pass, run once per PDF.  2a: hash check, parse, segment, save chunks.
+2b (tag_document below): tag concepts, syllabus filter, notation changes, exam heat -> the saved tag layer."""
 import hashlib
 from pathlib import Path
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import models as m
+from app.llm.client import LLMError, chat
+from app.prism_pass import brain as brain_mod
 from app.prism_pass.parse import page_count, parse_pdf
+from app.prism_pass.tag import full_tag, tag_blocks
 
 
 def sha256_of(data: bytes) -> str:
@@ -61,3 +64,23 @@ def process_document(db: Session, doc_id: int) -> None:
         doc = db.get(m.Document, doc_id)
         doc.status = "failed"; doc.error = str(e)[:500]
         db.commit()
+
+
+async def tag_document(db: Session, doc_id: int, course_id: int | None = None, use_llm: bool = True) -> dict:
+    """Phase 2b: build (or rebuild) the tag layer for a parsed document. Safe to run again.
+    If Ollama is not running, the rule-based tagger is used instead and the run still succeeds."""
+    chunks = db.scalars(select(m.Chunk).where(m.Chunk.document_id == doc_id).order_by(m.Chunk.id)).all()
+    if not chunks:
+        raise ValueError("This document has no chunks yet (parse it first).")
+    brain = brain_mod.from_db(db, course_id)
+    raw = await tag_blocks(chunks, brain, chat=chat if use_llm else None, llm_errors=(LLMError,))
+    ids = {k: c.id for k, c in brain.concepts.items()}
+    db.execute(delete(m.ChunkTag).where(m.ChunkTag.chunk_id.in_([c.id for c in chunks])))
+    out_of_syllabus = 0
+    for c, t in zip(chunks, raw):
+        r = full_tag(c.chunk_type, c.text, t, brain)
+        out_of_syllabus += (not r["in_syllabus"])
+        db.add(m.ChunkTag(chunk_id=c.id, concept_ids=[ids[k] for k in r["teaches"]], mentioned_concept_ids=[ids[k] for k in r["mentions"]],
+                          in_syllabus=r["in_syllabus"], notation_changes=r["notation_changes"], exam_heat=r["exam_heat"], tag_source=r["source"]))
+    db.commit()
+    return {"chunks": len(chunks), "out_of_syllabus": out_of_syllabus, "llm_used": sum(t["source"] == "llm" for t in raw)}

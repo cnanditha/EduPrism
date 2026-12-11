@@ -109,6 +109,8 @@ class ChunkTag(Base):  # the student-free "tag layer"
     contradiction_label: Mapped[str | None] = mapped_column(String(40), nullable=True)
     contradiction_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     exam_heat: Mapped[int] = mapped_column(Integer, default=0)
+    mentioned_concept_ids: Mapped[list] = mapped_column(JSON, default=list)   # concepts only mentioned, not taught
+    tag_source: Mapped[str] = mapped_column(String(10), default="rules")      # rules | llm
 
 # ---------- Practice ----------
 class Question(Base):
