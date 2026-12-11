@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import math
 import random
+import json
+from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -13,8 +15,17 @@ import sympy
 from app.colouring.service import MASTERY_THRESHOLD, colour_chunks
 from app.db import models as m
 from app.db.session import get_db
+from app.learning.fog import fog_of_war
 
 router = APIRouter(prefix="/api")
+
+
+@router.get("/fog-of-war")
+def get_fog_of_war(student_id: int, db: Session = Depends(get_db)):
+    try:
+        return fog_of_war(db, student_id)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc))
 
 
 def _demo_user(db: Session) -> m.User:
@@ -38,6 +49,78 @@ def demo_student(db: Session = Depends(get_db)):
             for r in rows if r.concept_id in concepts
         ],
     }
+
+
+@router.get("/blind-spots")
+def get_blind_spots(student_id: int, db: Session = Depends(get_db)):
+    user = db.get(m.User, student_id)
+    if user is None:
+        raise HTTPException(404, "Student not found")
+
+    attempts = db.scalars(
+        select(m.Attempt)
+        .where(m.Attempt.user_id == student_id)
+        .order_by(m.Attempt.created_at, m.Attempt.id)
+    ).all()
+    questions = {q.id: q for q in db.scalars(select(m.Question))}
+    patterns = {p.id: p for p in db.scalars(select(m.Pattern))}
+    misconceptions = {mc.key: mc for mc in db.scalars(select(m.Misconception))}
+    concepts = {c.id: c for c in db.scalars(select(m.Concept))}
+
+    sure_wrong_by_misconception = defaultdict(list)
+    successful_by_concept = defaultdict(list)
+    for attempt in attempts:
+        question = questions.get(attempt.question_id)
+        if question is None:
+            continue
+        pattern = patterns.get(question.pattern_id)
+        pattern_concepts = (pattern.skeleton or {}).get("concepts", []) if pattern else []
+        question_concepts = (question.params or {}).get("concepts") or pattern_concepts
+        if not attempt.correct and attempt.confidence == "sure":
+            misconception_key = (question.option_misconceptions or {}).get(attempt.option_chosen)
+            if misconception_key in misconceptions:
+                sure_wrong_by_misconception[misconception_key].append(attempt)
+        elif attempt.correct and attempt.confidence != "guessing":
+            for key in question_concepts:
+                successful_by_concept[key].append(attempt)
+
+    detected = []
+    detected_concept_ids = set()
+    for misconception_key, wrong_attempts in sure_wrong_by_misconception.items():
+        distinct_questions = {attempt.question_id for attempt in wrong_attempts}
+        if len(distinct_questions) < 2:
+            continue
+        misconception = misconceptions[misconception_key]
+        concept = concepts.get(misconception.concept_id)
+        if concept is None:
+            continue
+        latest_wrong = max(wrong_attempts, key=lambda attempt: (attempt.created_at, attempt.id))
+        resolved = any(
+            attempt.created_at > latest_wrong.created_at
+            for attempt in successful_by_concept.get(concept.key, [])
+        )
+        if resolved:
+            continue
+        detected_concept_ids.add(concept.id)
+        detected.append({
+            "misconception_key": misconception_key,
+            "description": misconception.description,
+            "explanation": misconception.explanation,
+            "concept_key": concept.key,
+            "concept_name": concept.name,
+            "incorrect_sure_attempts": len(distinct_questions),
+        })
+
+    mastery_rows = {
+        row.concept_id: row
+        for row in db.scalars(select(m.Mastery).where(m.Mastery.user_id == student_id))
+    }
+    for row in mastery_rows.values():
+        row.blind_spot = row.concept_id in detected_concept_ids
+    for concept_id in detected_concept_ids - set(mastery_rows):
+        db.add(m.Mastery(user_id=student_id, concept_id=concept_id, mastery=0.0, blind_spot=True))
+    db.commit()
+    return {"student_id": student_id, "blind_spots": detected}
 
 
 class MasteryUpdate(BaseModel):
@@ -133,18 +216,32 @@ def _format_option(value: float, unit: str) -> str:
 
 
 @router.get("/mcq")
-def generate_mcq(concept: str, db: Session = Depends(get_db)):
+def generate_mcq(concept: str, pattern: str | None = None, db: Session = Depends(get_db)):
     target = db.scalar(select(m.Concept).where(m.Concept.key == concept))
     if target is None:
         raise HTTPException(404, "Concept not found")
     patterns = db.scalars(select(m.Pattern)).all()
-    relevant = [p for p in patterns if concept in (p.skeleton or {}).get("concepts", [])]
+    relevant = [
+        p for p in patterns
+        if concept in (p.skeleton or {}).get("concepts", [])
+        or any(concept in item.get("concepts", []) for item in (p.skeleton or {}).get("conceptual", []))
+    ]
     if not relevant:
         raise HTTPException(404, "No question pattern is available for this concept")
-    pattern = random.choice(relevant)
+    if pattern:
+        selected = next((p for p in relevant if p.key == pattern), None)
+        if selected is None:
+            raise HTTPException(404, "Pattern is not relevant to this concept")
+        pattern_row = selected
+    else:
+        pattern_row = random.choice(relevant)
+    pattern = pattern_row
     skeleton = pattern.skeleton or {}
 
-    conceptual = skeleton.get("conceptual") or []
+    conceptual = [
+        item for item in (skeleton.get("conceptual") or [])
+        if concept in item.get("concepts", [])
+    ] or skeleton.get("conceptual") or []
     if conceptual and random.random() < 0.35:
         item = random.choice(conceptual)
         wrong = item["wrong"][:3]
@@ -162,6 +259,13 @@ def generate_mcq(concept: str, db: Session = Depends(get_db)):
             )
         correct_label = next(label for label, text in shuffled.items() if text == item["correct"])
         stem = item["question"]
+        question_axis = "conceptual"
+        question_params = {
+            "concept": concept,
+            "stem": stem,
+            "variant": item["question"],
+            "concepts": item.get("concepts", []),
+        }
     else:
         params = pattern.param_ranges or {}
         values = {name: random.choice(spec["choices"]) for name, spec in params.items()}
@@ -176,6 +280,7 @@ def generate_mcq(concept: str, db: Session = Depends(get_db)):
             display = str(int(value)) if float(value).is_integer() else str(value)
             text_values.append(f"{name} = {display}" + (f" {spec.get('unit', '')}" if spec.get("unit") else ""))
         stem = f"{stem} Given " + ", ".join(text_values) + "."
+        question_axis = random.choice(skeleton.get("axes") or ["personalized"])
 
         symbols = {name: sympy.Symbol(name) for name in values}
         derived_names = set(skeleton.get("derived") or {})
@@ -219,11 +324,17 @@ def generate_mcq(concept: str, db: Session = Depends(get_db)):
             shuffled[label] = _format_option(value, unit)
             misconception_map[label] = None if key == "CORRECT" else key
         correct_label = next(label for label, key in zip(["A", "B", "C", "D"], all_options) if key == "CORRECT")
+        question_params = {
+            "concept": concept,
+            "stem": stem,
+            "values": values,
+            "variant": json.dumps(values, sort_keys=True),
+        }
 
     question = m.Question(
         pattern_id=pattern.id,
-        axis="personalized",
-        params={"concept": concept, "stem": stem},
+        axis=question_axis,
+        params=question_params,
         context=random.choice(pattern.contexts or ["exam context"]),
         stem=stem,
         options=[shuffled[l] for l in ["A", "B", "C", "D"]],
@@ -300,9 +411,10 @@ def submit_mcq(payload: SubmitRequest, db: Session = Depends(get_db)):
         if correct:
             delta = {"sure": 0.18, "fairly": 0.12, "guessing": 0.08}[payload.confidence]
             row.mastery = min(1.0, row.mastery + delta)
+            if payload.confidence != "guessing":
+                row.blind_spot = False
         else:
             row.mastery = max(0.0, row.mastery - 0.05)
-            row.blind_spot = True
     db.commit()
     db.refresh(attempt)
 

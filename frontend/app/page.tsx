@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
-import { api, Bridge, ColouredChunk, ColourResult, DocSummary, Mcq, McqSubmission } from "@/lib/api";
+import {
+  api, BlindSpot, Bridge, ChatMessage, ColouredChunk, ColourResult, DocSummary, FogData, FogPattern,
+  Mcq, McqSubmission,
+} from "@/lib/api";
 
 const COLOURS: Record<string, { bg: string; border: string; label: string }> = {
   GREY: { bg: "rgba(128,128,128,.28)", border: "#6b7280", label: "Outside syllabus" },
@@ -11,6 +14,100 @@ const COLOURS: Record<string, { bg: string; border: string; label: string }> = {
   YELLOW: { bg: "rgba(251,192,45,.34)", border: "#e0a800", label: "Known bridge" },
   RED: { bg: "rgba(211,47,47,.28)", border: "#d32f2f", label: "New / unmastered" },
 };
+
+const FOG_STYLES = {
+  FOG: { card: "border-slate-300 bg-slate-50", badge: "bg-slate-200 text-slate-700", label: "Fog" },
+  EXPLORED: { card: "border-amber-300 bg-amber-50", badge: "bg-amber-200 text-amber-900", label: "Explored" },
+  CLEARED: { card: "border-emerald-400 bg-emerald-50", badge: "bg-emerald-700 text-white", label: "Cleared" },
+  PURPLE: { card: "border-purple-400 bg-purple-50", badge: "bg-purple-700 text-white", label: "Possible misconception" },
+};
+
+function FogDashboard({
+  data, filter, onFilter, onPractice,
+}: {
+  data: FogData;
+  filter: "All" | "Physics" | "Chemistry";
+  onFilter: (value: "All" | "Physics" | "Chemistry") => void;
+  onPractice: (conceptKey: string, patternKey: string) => void;
+}) {
+  const groups = data.groups.filter((group) => filter === "All" || group.subject === filter);
+  return (
+    <div className="h-full overflow-y-auto p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold">Fog of War</h2>
+          <p className="mt-1 text-sm text-slate-600">Question-pattern progress from your stored attempts.</p>
+        </div>
+        <div className="flex gap-2">
+          {(["All", "Physics", "Chemistry"] as const).map((value) => (
+            <button
+              key={value}
+              onClick={() => onFilter(value)}
+              className={`rounded-full px-3 py-1 text-sm ${filter === value ? "bg-slate-900 text-white" : "border border-slate-300 bg-white"}`}
+            >
+              {value}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          ["Patterns", data.statistics.total],
+          ["Attempted", data.statistics.attempted],
+          ["Cleared", data.statistics.cleared],
+          ["Purple", data.statistics.purple],
+        ].map(([label, value]) => (
+          <div key={String(label)} className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm">
+            <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
+            <div className="mt-1 text-2xl font-bold">{value}</div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm">
+        <b>{data.statistics.cleared_percentage}% cleared</b>
+        {" · "}
+        {data.statistics.explored} explored
+        {" · "}
+        {data.statistics.fog} still in fog
+      </div>
+
+      {groups.map((group) => (
+        <section key={group.subject} className="mt-7">
+          <h3 className="text-lg font-bold">{group.subject}</h3>
+          {group.concepts.map((concept) => (
+            <div key={concept.concept_key} className="mt-3">
+              <div className="mb-2 text-sm font-semibold text-slate-600">{concept.concept_name}</div>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {concept.patterns.map((pattern: FogPattern) => {
+                  const style = FOG_STYLES[pattern.status];
+                  return (
+                    <button
+                      key={pattern.pattern_id}
+                      onClick={() => onPractice(pattern.concept_key, pattern.pattern_key)}
+                      className={`rounded-xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow ${style.card}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <b className="text-sm leading-5">{pattern.pattern_name}</b>
+                        <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${style.badge}`}>{style.label}</span>
+                      </div>
+                      <div className="mt-3 text-xs text-slate-600">
+                        {pattern.correct_attempts} correct / {pattern.total_attempts} attempts
+                      </div>
+                      <div className="mt-1 text-xs text-slate-500">
+                        {pattern.correct_variants} distinct correct variants · {pattern.axes_covered.length} axes
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
 
 function PdfPage({
   pdf, pageNumber, zoom, chunks, onChunk,
@@ -51,18 +148,35 @@ function PdfPage({
         chunk.bboxes.filter((box) => box.page === pageNumber).map((box, index) => {
           const style = COLOURS[chunk.colour];
           return (
-            <button
-              key={`${chunk.chunk_id}-${index}`}
-              title={`${chunk.colour}: ${chunk.reason}`}
-              aria-label={`${chunk.colour} paragraph`}
-              onClick={() => onChunk(chunk)}
-              className="absolute z-10 cursor-pointer transition hover:brightness-95"
-              style={{
-                left: `${box.x0 * 100}%`, top: `${box.y0 * 100}%`,
-                width: `${(box.x1 - box.x0) * 100}%`, height: `${(box.y1 - box.y0) * 100}%`,
-                background: style.bg, border: `1px solid ${style.border}`, borderRadius: 3,
-              }}
-            />
+            <Fragment key={`${chunk.chunk_id}-${index}`}>
+              <button
+                key={`${chunk.chunk_id}-${index}`}
+                title={`${chunk.colour}: ${chunk.reason}`}
+                aria-label={`${chunk.colour} paragraph`}
+                onClick={() => onChunk(chunk)}
+                className="absolute z-10 cursor-pointer transition hover:brightness-95"
+                style={{
+                  left: `${box.x0 * 100}%`, top: `${box.y0 * 100}%`,
+                  width: `${(box.x1 - box.x0) * 100}%`, height: `${(box.y1 - box.y0) * 100}%`,
+                  background: style.bg, border: `1px solid ${style.border}`, borderRadius: 3,
+                }}
+              />
+              {chunk.notation_changes.length > 0 && (
+                <button
+                  key={`${chunk.chunk_id}-${index}-notation`}
+                  title="Compare Physics and Chemistry notation"
+                  aria-label="Notation marker"
+                  onClick={() => onChunk(chunk)}
+                  className="absolute z-20 flex h-6 w-6 items-center justify-center rounded-full border border-sky-700 bg-sky-100 text-xs font-bold text-sky-900 shadow"
+                  style={{
+                    left: `${Math.min(box.x1 * 100 + 0.8, 96)}%`,
+                    top: `${box.y0 * 100}%`,
+                  }}
+                >
+                  ↔
+                </button>
+              )}
+            </Fragment>
           );
         })
       )}
@@ -83,24 +197,88 @@ export default function Home() {
   const [choice, setChoice] = useState("");
   const [confidence, setConfidence] = useState("");
   const [submission, setSubmission] = useState<McqSubmission | null>(null);
+  const [studentId, setStudentId] = useState<number | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [blindSpots, setBlindSpots] = useState<BlindSpot[]>([]);
+  const [fogData, setFogData] = useState<FogData | null>(null);
+  const [fogFilter, setFogFilter] = useState<"All" | "Physics" | "Chemistry">("All");
+  const [view, setView] = useState<"pdf" | "fog">("pdf");
 
   async function refreshColours(docId: number) {
     setColours(await api.colours(docId));
   }
 
-  async function selectDocument(item: DocSummary) {
+  async function selectDocument(item: DocSummary, sid = studentId) {
     setDoc(item); setBridge(null); setSelectedChunk(null); setMcq(null); setSubmission(null); setPdf(null);
+    setChatMessages([]); setChatError(null);
     if (item.status === "ready") {
       await refreshColours(item.id);
+      if (sid) {
+        try {
+          const history = await api.chatHistory(sid, item.id);
+          setChatMessages(history.messages);
+        } catch {
+          setChatError("Conversation history could not be loaded.");
+        }
+      }
     }
   }
 
   useEffect(() => {
-    api.documentsWithDetails().then(async (items) => {
-      setDocuments(items);
-      const ready = items.find((item) => item.status === "ready");
-      if (ready) await selectDocument(ready);
-    }).catch(() => setDocuments([]));
+    let cancelled = false;
+    async function loadInitialState() {
+      let readyDocumentId: number | null = null;
+      let readyDocument: DocSummary | null = null;
+      try {
+        const items = await api.documentsWithDetails();
+        if (cancelled) return;
+        setDocuments(items);
+        const ready = items.find((item) => item.status === "ready");
+        if (ready) {
+          readyDocumentId = ready.id;
+          readyDocument = ready;
+        }
+      } catch {
+        if (!cancelled) setDocuments([]);
+      }
+
+      if (readyDocument) {
+        try {
+          await selectDocument(readyDocument);
+        } catch {
+          if (!cancelled) setChatError("The selected document could not be loaded.");
+        }
+      }
+
+      try {
+        const student = await api.demoStudent();
+        if (cancelled) return;
+        setStudentId(student.id);
+        try {
+          const blindSpotResult = await api.blindSpots(student.id);
+          if (!cancelled) setBlindSpots(blindSpotResult.blind_spots);
+          if (readyDocumentId && !cancelled) await refreshColours(readyDocumentId);
+        } catch {
+          if (!cancelled) setBlindSpots([]);
+        }
+        try {
+          setFogData(await api.fogOfWar(student.id));
+        } catch {
+          if (!cancelled) setChatError("Fog of War could not be loaded.");
+        }
+        if (readyDocumentId) {
+          const history = await api.chatHistory(student.id, readyDocumentId);
+          if (!cancelled) setChatMessages(history.messages);
+        }
+      } catch {
+        if (!cancelled) setChatError("Demo student could not be loaded.");
+      }
+    }
+    loadInitialState();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -141,9 +319,10 @@ export default function Home() {
     }
   }
 
-  async function practice() {
+  async function practice(conceptKey = "radioactive_decay_law", patternKey?: string) {
     setSubmission(null); setChoice(""); setConfidence("");
-    try { setMcq(await api.mcq("radioactive_decay_law")); } catch { setMcq(null); }
+    setView("pdf");
+    try { setMcq(await api.mcq(conceptKey, patternKey)); } catch { setMcq(null); }
   }
 
   async function submit() {
@@ -155,8 +334,42 @@ export default function Home() {
       });
       setSubmission(result);
       if (doc) await refreshColours(doc.id);
+      if (studentId) setFogData(await api.fogOfWar(studentId));
+      if (studentId) {
+        const blindSpotResult = await api.blindSpots(studentId);
+        setBlindSpots(blindSpotResult.blind_spots);
+        if (doc) await refreshColours(doc.id);
+      }
     } catch {
       setSubmission(null);
+    }
+  }
+
+  async function sendChat() {
+    const message = chatInput.trim();
+    if (!message || !doc || !studentId || chatLoading) return;
+    setChatInput("");
+    setChatError(null);
+    setChatMessages((messages) => [...messages, { role: "user", content: message }]);
+    setChatLoading(true);
+    try {
+      const response = await api.chat({
+        student_id: studentId,
+        document_id: doc.id,
+        message,
+      });
+      setChatMessages((messages) => [
+        ...messages,
+        {
+          role: "assistant",
+          content: response.answer,
+          source_pages: response.source_pages,
+        },
+      ]);
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : "Ask Prism failed.");
+    } finally {
+      setChatLoading(false);
     }
   }
 
@@ -171,6 +384,12 @@ export default function Home() {
           <div className="text-xs text-slate-500">Personalised study workspace</div>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setView((current) => current === "pdf" ? "fog" : "pdf")}
+            className="rounded border border-slate-300 px-3 py-1 text-sm font-semibold"
+          >
+            {view === "pdf" ? "Fog of War" : "PDF Viewer"}
+          </button>
           <button onClick={() => setZoom((z) => Math.max(0.7, z - 0.15))} className="rounded border px-3 py-1">−</button>
           <span className="w-12 text-center text-sm">{Math.round(zoom * 100)}%</span>
           <button onClick={() => setZoom((z) => Math.min(2, z + 0.15))} className="rounded border px-3 py-1">+</button>
@@ -198,6 +417,19 @@ export default function Home() {
         </aside>
 
         <section className="relative overflow-hidden">
+          {view === "fog" ? (
+            fogData ? (
+              <FogDashboard
+                data={fogData}
+                filter={fogFilter}
+                onFilter={setFogFilter}
+                onPractice={practice}
+              />
+            ) : (
+              <div className="p-6 text-sm text-slate-500">Loading Fog of War...</div>
+            )
+          ) : (
+            <>
           {colours?.shrink && (
             <div className="absolute left-4 top-4 z-20 rounded-lg border border-slate-300 bg-white/95 p-3 shadow">
               <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Chapter Shrink</div>
@@ -215,12 +447,73 @@ export default function Home() {
                 chunks={colours?.chunks ?? []} onChunk={chooseChunk} />
             ))}
           </div>
+            </>
+          )}
         </section>
 
         <aside className="overflow-y-auto border-l border-slate-300 bg-white p-4">
-          <button onClick={practice} className="w-full rounded-lg bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900">
+          <button onClick={() => practice()} className="w-full rounded-lg bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900">
             Practice: Radioactive decay
           </button>
+
+          {blindSpots.map((blindSpot) => (
+            <div key={blindSpot.misconception_key} className="mt-4 rounded-xl border border-purple-400 bg-purple-50 p-4">
+              <div className="text-xs font-semibold uppercase tracking-wide text-purple-800">Detected blind spot</div>
+              <h3 className="mt-2 text-sm font-bold">{blindSpot.concept_name}</h3>
+              <p className="mt-2 text-xs leading-5 text-slate-700">{blindSpot.description}</p>
+              <p className="mt-2 text-xs leading-5 text-slate-700">{blindSpot.explanation}</p>
+              <p className="mt-2 text-xs text-purple-800">
+                {blindSpot.incorrect_sure_attempts} distinct confident incorrect answers
+              </p>
+              <button
+                onClick={() => practice(blindSpot.concept_key)}
+                className="mt-3 w-full rounded-lg bg-purple-700 px-3 py-2 text-xs font-semibold text-white"
+              >
+                Targeted practice: {blindSpot.concept_name}
+              </button>
+            </div>
+          ))}
+
+          <div className="mt-5 border-t pt-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">Ask Prism</h2>
+              <span className="text-xs text-slate-500">Grounded in this PDF</span>
+            </div>
+            <div className="mt-3 max-h-52 space-y-2 overflow-y-auto rounded-lg bg-slate-50 p-3">
+              {chatMessages.length === 0 && (
+                <p className="text-xs text-slate-500">Ask about a concept, formula or link to something you already know.</p>
+              )}
+              {chatMessages.map((message, index) => (
+                <div key={message.id ?? index} className={`rounded p-2 text-xs ${message.role === "user" ? "ml-5 bg-slate-900 text-white" : "mr-5 border bg-white"}`}>
+                  <div className="font-semibold">{message.role === "user" ? "You" : "Prism"}</div>
+                  <p className="mt-1 whitespace-pre-wrap leading-5">{message.content}</p>
+                  {message.source_pages && message.source_pages.length > 0 && (
+                    <p className="mt-2 font-semibold text-emerald-800">Sources: pages {message.source_pages.join(", ")}</p>
+                  )}
+                </div>
+              ))}
+              {chatLoading && <p className="text-xs text-slate-500">Prism is reading the context...</p>}
+            </div>
+            {chatError && <p className="mt-2 rounded bg-red-50 p-2 text-xs text-red-700">{chatError}</p>}
+            <form
+              onSubmit={(event) => { event.preventDefault(); sendChat(); }}
+              className="mt-3 flex gap-2"
+            >
+              <input
+                value={chatInput}
+                onChange={(event) => setChatInput(event.target.value)}
+                placeholder="Ask a question..."
+                className="min-w-0 flex-1 rounded border border-slate-300 px-3 py-2 text-sm"
+              />
+              <button
+                type="submit"
+                disabled={!chatInput.trim() || chatLoading || !doc || !studentId}
+                className="rounded bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40"
+              >
+                Ask
+              </button>
+            </form>
+          </div>
 
           {selectedChunk && (
             <div className="mt-4">
@@ -230,6 +523,20 @@ export default function Home() {
               </div>
               <p className="mt-2 text-sm text-slate-600">{selectedChunk.reason}</p>
               <p className="mt-3 rounded bg-slate-50 p-3 text-xs leading-5 text-slate-700">{selectedChunk.text}</p>
+              {selectedChunk.notation_changes.map((change, index) => (
+                <div key={`${change.rule_key}-${index}`} className="mt-3 rounded-xl border border-sky-300 bg-sky-50 p-3">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-sky-800">Notation marker</div>
+                  <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                    <div className="rounded bg-white p-2">
+                      <b>{change.from_subject}</b><br />{change.original}
+                    </div>
+                    <div className="rounded bg-white p-2">
+                      <b>{change.to_subject}</b><br />{change.converted}
+                    </div>
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-slate-700">{change.explanation}</p>
+                </div>
+              ))}
             </div>
           )}
 
