@@ -35,6 +35,10 @@ class Concept(Base):
     canonical_form: Mapped[str | None] = mapped_column(String(200), nullable=True)
     embedding: Mapped[list | None] = mapped_column(JSON, nullable=True)
 
+class TopicConcept(Base):  # which concepts a syllabus topic covers (decides in/out of syllabus)
+    __tablename__ = "topic_concepts"
+    id: Mapped[int] = pk(); topic_id: Mapped[int] = fk("syllabus_topics"); concept_id: Mapped[int] = fk("concepts")
+
 class ConceptPrerequisite(Base):
     __tablename__ = "concept_prerequisites"
     id: Mapped[int] = pk(); concept_id: Mapped[int] = fk("concepts"); prerequisite_id: Mapped[int] = fk("concepts")
@@ -58,6 +62,7 @@ class Misconception(Base):
     id: Mapped[int] = pk(); concept_id: Mapped[int] = fk("concepts")
     key: Mapped[str] = mapped_column(String(80), unique=True)
     description: Mapped[str] = mapped_column(Text); sympy_expr: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    explanation: Mapped[str] = mapped_column(Text, default="")        # shown to a student who picks an option built on this mistake
 
 class Pattern(Base):
     __tablename__ = "patterns"

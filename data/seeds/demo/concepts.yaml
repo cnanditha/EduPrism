@@ -1,0 +1,247 @@
+# 35 hand-written concepts. Equations are LaTeX (single quotes keep backslashes literal).
+# canonical_form is only given where two subjects share the same equation shape (used by the Deja Vu matcher later).
+# prerequisites: concept keys within the same subject.
+
+concepts:
+  # ---------------- PHYSICS: Nuclei ----------------
+  - key: radioactivity
+    subject: Physics
+    name: "Radioactivity"
+    definition: "Spontaneous emission of radiation (alpha, beta or gamma) from unstable nuclei. It happens without any outside trigger, and each decay is a random event."
+    equations: []
+
+  - key: alpha_beta_gamma_decay
+    subject: Physics
+    name: "Alpha, beta and gamma decay"
+    definition: "Alpha decay emits a helium nucleus, beta decay emits an electron or positron (with a neutrino), and gamma decay emits a photon. Mass number and charge number are conserved in every decay."
+    equations: ['{}^{A}_{Z}X \to {}^{A-4}_{Z-2}Y + {}^{4}_{2}He']
+    prerequisites: [radioactivity]
+
+  - key: radioactive_decay_law
+    subject: Physics
+    name: "Radioactive decay law"
+    definition: "The number of undecayed nuclei falls exponentially: the rate of decay is proportional to the number of nuclei present."
+    equations: ['\frac{dN}{dt} = -\lambda N', 'N = N_0 e^{-\lambda t}']
+    canonical_form: "dy/dt = -c*y"
+    prerequisites: [radioactivity]
+
+  - key: decay_constant
+    subject: Physics
+    name: "Decay constant (lambda)"
+    definition: "The probability per unit time that a given nucleus decays. It is a property of the nuclide, and temperature, pressure and chemical state do not change it. Unit: s^-1."
+    equations: ['\lambda = \frac{0.693}{T_{1/2}}']
+    prerequisites: [radioactive_decay_law]
+
+  - key: half_life_radioactive
+    subject: Physics
+    name: "Half-life of a radioactive nuclide"
+    definition: "The time in which half of the undecayed nuclei decay. It is fixed for a nuclide and does not depend on how many nuclei you start with."
+    equations: ['T_{1/2} = \frac{\ln 2}{\lambda} = \frac{0.693}{\lambda}', 'N = N_0 \left(\tfrac{1}{2}\right)^{t/T_{1/2}}']
+    prerequisites: [radioactive_decay_law, decay_constant]
+
+  - key: mean_life
+    subject: Physics
+    name: "Mean life"
+    definition: "The average lifetime of a nucleus before it decays. It is longer than the half-life."
+    equations: ['\tau = \frac{1}{\lambda} = \frac{T_{1/2}}{0.693}']
+    prerequisites: [decay_constant, half_life_radioactive]
+
+  - key: activity
+    subject: Physics
+    name: "Activity of a sample"
+    definition: "The number of decays per second of the whole sample. It is proportional to the number of undecayed nuclei, so it falls as the sample decays. SI unit: becquerel (1 Bq = 1 decay per second)."
+    equations: ['R = \left|\frac{dN}{dt}\right| = \lambda N', 'R = R_0 e^{-\lambda t}']
+    canonical_form: "r = c*y"
+    prerequisites: [radioactive_decay_law, decay_constant]
+
+  - key: binding_energy
+    subject: Physics
+    name: "Nuclear binding energy"
+    definition: "The energy needed to separate a nucleus into its protons and neutrons. It equals the mass defect times c squared."
+    equations: ['E_b = \Delta m \, c^2']
+
+  # ---- Physics: out-of-syllabus (kept so the tagger can mark such text grey) ----
+  - key: bateman_decay_chains
+    subject: Physics
+    name: "Decay chains and secular equilibrium (Bateman equations)"
+    definition: "Coupled decay equations for a parent that decays into a radioactive daughter, and so on. Beyond the CBSE syllabus."
+    equations: ['\frac{dN_2}{dt} = \lambda_1 N_1 - \lambda_2 N_2']
+
+  - key: gamow_tunnelling
+    subject: Physics
+    name: "Gamow theory of alpha decay"
+    definition: "Explains alpha decay as quantum tunnelling through the nuclear potential barrier. Beyond the CBSE syllabus."
+    equations: []
+
+  - key: boltzmann_entropy
+    subject: Physics
+    name: "Statistical entropy (Boltzmann)"
+    definition: "Entropy as a count of microstates. Beyond the CBSE syllabus."
+    equations: ['S = k_B \ln W']
+
+  # ---------------- PHYSICS: Thermodynamics ----------------
+  - key: internal_energy_phys
+    subject: Physics
+    name: "Internal energy (physics)"
+    definition: "The total kinetic and potential energy of the molecules of a system. It is a state function, and for an ideal gas it depends only on temperature."
+    equations: ['U = U(T) \text{ for an ideal gas}']
+
+  - key: work_by_gas
+    subject: Physics
+    name: "Work done by a gas"
+    definition: "Work done BY the gas when it expands is positive. At constant pressure it equals pressure times the change in volume."
+    equations: ['W = \int P\,dV', 'W = P\,\Delta V \text{ (constant } P)']
+    prerequisites: [internal_energy_phys]
+
+  - key: first_law_physics
+    subject: Physics
+    name: "First law of thermodynamics (physics convention)"
+    definition: "Heat supplied TO the system raises its internal energy or is used to do work BY the system. Here W is the work done by the system."
+    equations: ['\Delta Q = \Delta U + \Delta W']
+    prerequisites: [internal_energy_phys, work_by_gas]
+
+  - key: specific_heat_gases
+    subject: Physics
+    name: "Specific heats of a gas"
+    definition: "More heat is needed to warm a gas at constant pressure than at constant volume, because the gas also does expansion work. For an ideal gas the molar values differ by R."
+    equations: ['C_p - C_v = R', '\gamma = \frac{C_p}{C_v}']
+    prerequisites: [first_law_physics]
+
+  - key: isothermal_process_phys
+    subject: Physics
+    name: "Isothermal process"
+    definition: "A process at constant temperature. For an ideal gas the internal energy does not change, so the heat absorbed equals the work done by the gas."
+    equations: ['\Delta U = 0', 'W = \mu R T \ln\frac{V_2}{V_1}']
+    prerequisites: [first_law_physics]
+
+  - key: adiabatic_process_phys
+    subject: Physics
+    name: "Adiabatic process"
+    definition: "A process with no heat exchange with the surroundings. The temperature still changes, because work changes the internal energy."
+    equations: ['\Delta Q = 0', 'P V^{\gamma} = \text{constant}']
+    prerequisites: [first_law_physics]
+
+  - key: carnot_efficiency
+    subject: Physics
+    name: "Carnot engine efficiency"
+    definition: "The maximum efficiency of a heat engine working between a hot and a cold reservoir. Temperatures must be in kelvin."
+    equations: ['\eta = 1 - \frac{T_2}{T_1}']
+
+  # ---------------- CHEMISTRY: Chemical Kinetics ----------------
+  - key: rate_of_reaction
+    subject: Chemistry
+    name: "Rate of a reaction"
+    definition: "The change in concentration of a reactant or product per unit time."
+    equations: ['r = -\frac{\Delta[R]}{\Delta t} = +\frac{\Delta[P]}{\Delta t}']
+    canonical_form: "r = c*y"
+
+  - key: rate_law_order
+    subject: Chemistry
+    name: "Rate law and order of reaction"
+    definition: "The rate law links rate to concentrations. The order is the sum of the powers in it and is found by experiment, not from the balanced equation."
+    equations: ['\text{rate} = k[A]^m[B]^n', '\text{order} = m + n']
+    prerequisites: [rate_of_reaction]
+
+  - key: molecularity
+    subject: Chemistry
+    name: "Molecularity"
+    definition: "The number of reacting species colliding in an elementary step. It is always a whole number and applies only to elementary steps."
+    equations: []
+    prerequisites: [rate_law_order]
+
+  - key: rate_constant
+    subject: Chemistry
+    name: "Rate constant (k)"
+    definition: "The proportionality constant in the rate law. It does not depend on concentration, but it changes with temperature and with a catalyst. Its units depend on the order."
+    equations: ['\text{rate} = k[A]^n']
+    prerequisites: [rate_law_order]
+
+  - key: zero_order
+    subject: Chemistry
+    name: "Zero-order reaction"
+    definition: "The rate does not depend on concentration. The reactant falls linearly with time, and the half-life depends on the initial concentration."
+    equations: ['[A] = [A]_0 - kt', 't_{1/2} = \frac{[A]_0}{2k}']
+    prerequisites: [rate_constant]
+
+  - key: first_order_integrated
+    subject: Chemistry
+    name: "First-order integrated rate law"
+    definition: "For a first-order reaction the concentration falls exponentially with time."
+    equations: ['\frac{d[A]}{dt} = -k[A]', '[A] = [A]_0 e^{-kt}', 'k = \frac{2.303}{t}\log\frac{[A]_0}{[A]}']
+    canonical_form: "dy/dt = -c*y"
+    prerequisites: [rate_constant]
+
+  - key: half_life_first_order
+    subject: Chemistry
+    name: "Half-life of a first-order reaction"
+    definition: "The time for the concentration to fall to half. For first order it does not depend on the initial concentration."
+    equations: ['t_{1/2} = \frac{0.693}{k}']
+    prerequisites: [first_order_integrated]
+
+  - key: arrhenius_equation
+    subject: Chemistry
+    name: "Arrhenius equation"
+    definition: "The rate constant rises exponentially as temperature rises. The effect is larger for reactions with a higher activation energy."
+    equations: ['k = A e^{-E_a/RT}', '\log\frac{k_2}{k_1} = \frac{E_a}{2.303\,R}\left(\frac{1}{T_1} - \frac{1}{T_2}\right)']
+    prerequisites: [rate_constant, activation_energy]
+
+  - key: activation_energy
+    subject: Chemistry
+    name: "Activation energy"
+    definition: "The minimum extra energy colliding molecules need to react. A catalyst lowers it by giving the reaction another path, and does not change the overall enthalpy change."
+    equations: []
+
+  # ---- Chemistry: out-of-syllabus ----
+  - key: second_order_integrated
+    subject: Chemistry
+    name: "Second-order integrated rate law"
+    definition: "Integrated rate law for second-order reactions. Beyond the CBSE syllabus, which covers only zero and first order."
+    equations: ['\frac{1}{[A]} = \frac{1}{[A]_0} + kt']
+
+  - key: steady_state_approximation
+    subject: Chemistry
+    name: "Steady-state approximation"
+    definition: "Treats a reactive intermediate as having constant concentration to derive rate laws of complex mechanisms. Beyond the CBSE syllabus."
+    equations: ['\frac{d[I]}{dt} \approx 0']
+
+  # ---------------- CHEMISTRY: Thermodynamics ----------------
+  - key: internal_energy_chem
+    subject: Chemistry
+    name: "Internal energy (chemistry)"
+    definition: "The total energy of a system. It is a state function, so its change depends only on the initial and final states."
+    equations: ['\Delta U = U_{final} - U_{initial}']
+
+  - key: first_law_chemistry
+    subject: Chemistry
+    name: "First law of thermodynamics (chemistry convention)"
+    definition: "The change in internal energy is the heat absorbed by the system plus the work done ON the system. Here w is positive when the surroundings do work on the system."
+    equations: ['\Delta U = q + w']
+    prerequisites: [internal_energy_chem]
+
+  - key: work_chem_expansion
+    subject: Chemistry
+    name: "Pressure-volume work (chemistry)"
+    definition: "When a gas expands against an external pressure it does work on the surroundings, so w is negative."
+    equations: ['w = -p_{ex}\,\Delta V', 'w = -2.303\,nRT\log\frac{V_2}{V_1} \text{ (reversible, isothermal)}']
+    prerequisites: [first_law_chemistry]
+
+  - key: enthalpy
+    subject: Chemistry
+    name: "Enthalpy"
+    definition: "H = U + pV. The heat exchanged at constant pressure is the enthalpy change. For reactions with gases it differs from the change in internal energy by the change in moles of gas times RT."
+    equations: ['H = U + pV', '\Delta H = \Delta U + \Delta n_g RT']
+    prerequisites: [first_law_chemistry]
+
+  - key: heat_capacity_chem
+    subject: Chemistry
+    name: "Heat capacities Cp and Cv (chemistry)"
+    definition: "Heat capacity at constant pressure is larger than at constant volume. For one mole of an ideal gas the difference is R."
+    equations: ['C_p - C_v = R', '\Delta H = C_p \Delta T']
+    prerequisites: [enthalpy]
+
+  - key: spontaneity_gibbs
+    subject: Chemistry
+    name: "Spontaneity and Gibbs energy"
+    definition: "A process is spontaneous (can occur on its own) if the Gibbs energy change is negative. Spontaneous does not mean fast."
+    equations: ['\Delta G = \Delta H - T\Delta S', '\Delta G < 0 \Rightarrow \text{spontaneous}']
+    prerequisites: [enthalpy]

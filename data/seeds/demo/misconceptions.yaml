@@ -1,0 +1,244 @@
+# Misconceptions per concept.
+# description: the wrong idea.  explanation: what Prism tells a student who picks an option built on it.
+# The SymPy expressions that reproduce each error live in patterns.yaml (they need the pattern's parameters).
+
+misconceptions:
+  # ---- radioactive decay ----
+  - key: decay_fraction_decayed
+    concept: radioactive_decay_law
+    description: "Gives the fraction that has decayed instead of the fraction that remains."
+    explanation: "You found how much has decayed. The question asks how much is left, which is (1/2) raised to the number of half-lives."
+
+  - key: decay_doubles_per_halflife
+    concept: radioactive_decay_law
+    description: "Multiplies by 2 for each half-life (gets 1/(2n)) instead of raising 1/2 to the power n."
+    explanation: "Each half-life halves what is left at that moment, so the halvings multiply: after n half-lives the fraction is (1/2) to the power n, not 1/(2n)."
+
+  - key: decay_divides_by_n
+    concept: radioactive_decay_law
+    description: "Divides by the number of half-lives, treating decay as linear."
+    explanation: "Decay is exponential, not linear. Each half-life halves the amount that is left, so the fraction remaining is (1/2) to the power n."
+
+  - key: halflife_depends_on_amount
+    concept: half_life_radioactive
+    description: "Believes the half-life changes with the starting amount."
+    explanation: "T1/2 = 0.693 / lambda and lambda is fixed for a nuclide. More nuclei means more decays per second, but the time to halve stays the same."
+
+  - key: decay_const_depends_on_temp
+    concept: decay_constant
+    description: "Believes temperature, pressure or chemical form changes lambda."
+    explanation: "lambda is set by the nucleus, which these things do not reach. In chemistry k does change with temperature, and that is exactly where the analogy between the two breaks."
+
+  - key: forgets_ln2
+    concept: decay_constant
+    description: "Treats lambda as 1/T1/2 and forgets the factor 0.693 (ln 2)."
+    explanation: "T1/2 = ln 2 / lambda, so lambda = 0.693 / T1/2. The value 1/lambda is the mean life, not the half-life."
+
+  - key: halflife_for_lambda
+    concept: activity
+    description: "Uses the half-life where the decay constant lambda belongs (R = T1/2 x N)."
+    explanation: "Activity is R = lambda N with lambda = 0.693 / T1/2. Using T1/2 directly gives the wrong size and the wrong units."
+
+  - key: activity_divides_by_lambda
+    concept: activity
+    description: "Divides N by lambda instead of multiplying."
+    explanation: "A bigger decay constant means more decays per second, so activity is lambda times N, not N divided by lambda."
+
+  - key: activity_stays_constant
+    concept: activity
+    description: "Thinks the activity of a sample stays constant while it decays."
+    explanation: "R = lambda N, and N keeps falling. Activity falls by half in every half-life, just like the number of nuclei."
+
+  - key: meanlife_equals_halflife
+    concept: mean_life
+    description: "Thinks mean life is the same as half-life."
+    explanation: "Mean life is tau = T1/2 / 0.693, about 1.44 times the half-life. They are different quantities."
+
+  - key: meanlife_times_ln2
+    concept: mean_life
+    description: "Multiplies the half-life by 0.693 instead of dividing."
+    explanation: "From T1/2 = 0.693 tau you get tau = T1/2 / 0.693. Multiplying gives a mean life shorter than the half-life, which cannot be right."
+
+  - key: meanlife_twice_halflife
+    concept: mean_life
+    description: "Guesses that mean life is twice the half-life."
+    explanation: "The exact relation is tau = T1/2 / 0.693, about 1.44 times T1/2, not 2 times."
+
+  # ---- first law ----
+  - key: firstlaw_chem_sign_in_physics
+    concept: first_law_physics
+    description: "Uses dU = Q + W in a physics problem where W is the work done BY the gas."
+    explanation: "In the physics convention W is work done by the gas, which takes energy out of the system: dU = Q - W. The form dU = q + w belongs to chemistry, where w is work done on the system."
+
+  - key: firstlaw_reversed
+    concept: first_law_physics
+    description: "Reverses the subtraction and writes W - Q."
+    explanation: "Internal energy rises with heat added and falls with work done by the gas, so dU = Q - W. W - Q has the opposite sign."
+
+  - key: firstlaw_double_negative
+    concept: first_law_physics
+    description: "Negates the whole expression and writes -(Q + W)."
+    explanation: "Heat added raises U (+Q) and work done by the gas lowers it (-W). Negating everything flips the sign of dU."
+
+  - key: firstlaw_phys_sign_in_chem
+    concept: first_law_chemistry
+    description: "Uses dU = q - w when w is already the work done ON the system."
+    explanation: "In chemistry w is work done on the system, so it adds energy: dU = q + w. The minus sign belongs to the physics convention."
+
+  - key: firstlaw_chem_reversed
+    concept: first_law_chemistry
+    description: "Swaps the terms and writes w - q."
+    explanation: "dU = q + w. Heat absorbed adds energy, so q must be positive when the system absorbs heat."
+
+  - key: firstlaw_chem_negated
+    concept: first_law_chemistry
+    description: "Negates the whole expression and writes -q - w."
+    explanation: "Heat absorbed by the system and work done on it both add energy. Negating both flips the sign of dU."
+
+  # ---- work ----
+  - key: work_final_volume
+    concept: work_by_gas
+    description: "Uses the final volume instead of the change in volume."
+    explanation: "Work at constant pressure is P x (change in volume). The final volume alone says nothing about how far the gas expanded."
+
+  - key: work_no_unit_conversion
+    concept: work_by_gas
+    description: "Forgets to convert bar-litre to joules."
+    explanation: "1 bar x 1 L = 100 J (1 bar = 10^5 Pa and 1 L = 10^-3 m^3). Convert before giving an answer in joules."
+
+  - key: work_sign_flipped
+    concept: work_chem_expansion
+    description: "Mixes up the physics and chemistry signs for expansion work."
+    explanation: "For an expanding gas, work done BY the gas is positive in physics (W = P dV). The same work is negative as w in chemistry (w = -p dV), because the system loses energy."
+
+  # ---- kinetics ----
+  - key: arrhenius_inverted
+    concept: arrhenius_equation
+    description: "Inverts the ratio and gives k1/k2 instead of k2/k1."
+    explanation: "A higher temperature raises k, so k2/k1 is greater than 1. The bracket (1/T1 - 1/T2) is positive when T2 is greater than T1."
+
+  - key: arrhenius_kj_not_converted
+    concept: arrhenius_equation
+    description: "Uses Ea in kJ with R in J/(mol K)."
+    explanation: "R = 8.314 J/(mol K), so Ea must be in joules. Multiply kJ by 1000 first."
+
+  - key: k_proportional_T
+    concept: arrhenius_equation
+    description: "Thinks k is proportional to temperature (k2/k1 = T2/T1)."
+    explanation: "k depends exponentially on 1/T, not linearly on T. The ratio can be much larger than T2/T1."
+
+  - key: k_doubles_every_10
+    concept: arrhenius_equation
+    description: "Applies 'rate doubles for every 10 K rise' to every reaction."
+    explanation: "That is only a rough rule for some reactions near room temperature. The real factor depends on Ea and T, so use the Arrhenius equation."
+
+  - key: firstorder_linear_time
+    concept: first_order_integrated
+    description: "Treats first-order progress as linear: time = fraction / k."
+    explanation: "A first-order reaction slows down as the reactant is used up. The time is (1/k) ln([A]0/[A]), not fraction / k."
+
+  - key: firstorder_fraction_remaining_mixup
+    concept: first_order_integrated
+    description: "Puts the fraction reacted where the fraction remaining belongs inside the logarithm."
+    explanation: "In ln([A]0/[A]), [A] is what is left. If 75% has reacted, 25% is left, so use ln(1/0.25), not ln(1/0.75)."
+
+  - key: firstorder_fraction_times_halflife
+    concept: half_life_first_order
+    description: "Assumes 75% completion takes 0.75 half-lives."
+    explanation: "Each half-life removes half of what is left: 50% after one, 75% after two, 87.5% after three."
+
+  - key: halflife_firstorder_depends_on_conc
+    concept: half_life_first_order
+    description: "Believes the half-life of a first-order reaction depends on the initial concentration."
+    explanation: "For first order t1/2 = 0.693 / k, independent of [A]0. It is for zero order that t1/2 depends on [A]0."
+
+  - key: zero_order_uses_firstorder_halflife
+    concept: zero_order
+    description: "Applies t1/2 = 0.693 / k to a zero-order reaction."
+    explanation: "For zero order t1/2 = [A]0 / 2k. It depends on [A]0, and each successive half-life is shorter."
+
+  - key: k_depends_on_concentration
+    concept: rate_constant
+    description: "Thinks k changes with concentration."
+    explanation: "k is constant at a given temperature. Rate changes with concentration through the rate law, not through k."
+
+  - key: k_units_same
+    concept: rate_constant
+    description: "Thinks k has the same units for every order."
+    explanation: "The units of k depend on the order: s^-1 for first order, mol L^-1 s^-1 for zero order."
+
+  - key: molecularity_is_order
+    concept: molecularity
+    description: "Assumes the order equals the molecularity or the sum of the stoichiometric coefficients."
+    explanation: "Order is found by experiment. Molecularity applies only to an elementary step."
+
+  - key: higher_ea_faster
+    concept: activation_energy
+    description: "Thinks a higher activation energy means a faster reaction."
+    explanation: "A higher Ea means fewer molecules can clear the barrier, so the reaction is slower at the same temperature."
+
+  - key: catalyst_changes_enthalpy
+    concept: activation_energy
+    description: "Believes a catalyst changes the enthalpy change of the reaction."
+    explanation: "A catalyst lowers Ea by giving another path. The enthalpy change depends only on the start and end states, so it stays the same."
+
+  # ---- thermodynamics ----
+  - key: isothermal_du_nonzero
+    concept: isothermal_process_phys
+    description: "Thinks internal energy changes during an isothermal expansion of an ideal gas."
+    explanation: "For an ideal gas U depends only on T. At constant T, dU = 0, so the heat absorbed equals the work done by the gas."
+
+  - key: adiabatic_isothermal
+    concept: adiabatic_process_phys
+    description: "Thinks 'no heat exchange' means the temperature stays constant."
+    explanation: "In an adiabatic process Q = 0, but work still changes U, so the temperature changes. It falls when the gas expands."
+
+  - key: dh_equals_du
+    concept: enthalpy
+    description: "Assumes dH = dU for every reaction."
+    explanation: "dH = dU + (change in moles of gas) x RT. They are equal only when the moles of gas do not change."
+
+  - key: dn_counts_all
+    concept: enthalpy
+    description: "Counts every species instead of only gases when finding the change in moles of gas."
+    explanation: "Only gases contribute to the pV term. Ignore solids and liquids when finding the change in moles of gas."
+
+  - key: dn_rt_no_kj_conversion
+    concept: enthalpy
+    description: "Forgets that (change in moles of gas) x RT comes out in joules while dH is in kJ."
+    explanation: "R = 8.314 J/(mol K), so the product is in joules. Divide by 1000 to get kJ."
+
+  - key: dn_rt_wrong_sign
+    concept: enthalpy
+    description: "Subtracts the change in moles of gas x RT instead of adding it."
+    explanation: "dH = dU + (change in moles of gas) x RT. More gas formed means more expansion work, so dH is larger than dU."
+
+  - key: dn_rt_forgets_T
+    concept: enthalpy
+    description: "Leaves out the temperature in (change in moles of gas) x RT."
+    explanation: "pV = nRT, so the change in pV is (change in moles of gas) x R x T. Without T the units are wrong too."
+
+  - key: cp_less_than_cv
+    concept: specific_heat_gases
+    description: "Thinks Cp is smaller than Cv."
+    explanation: "At constant pressure the gas also does expansion work, so more heat is needed: Cp is larger than Cv, and Cp - Cv = R."
+
+  - key: spontaneous_means_fast
+    concept: spontaneity_gibbs
+    description: "Equates 'spontaneous' with 'fast'."
+    explanation: "A negative dG says a process can occur on its own. It says nothing about speed. Diamond turning into graphite is spontaneous but extremely slow."
+
+  - key: gibbs_no_unit_conv
+    concept: spontaneity_gibbs
+    description: "Forgets that dS is in J/K while dH is in kJ."
+    explanation: "T dS comes out in joules. Divide by 1000 before subtracting it from dH in kJ."
+
+  - key: gibbs_sign_ts
+    concept: spontaneity_gibbs
+    description: "Adds T dS instead of subtracting it."
+    explanation: "dG = dH - T dS."
+
+  - key: gibbs_reversed
+    concept: spontaneity_gibbs
+    description: "Reverses the equation and writes T dS - dH."
+    explanation: "dG = dH - T dS. Reversing it flips the sign, which would turn a spontaneous process into a non-spontaneous one."

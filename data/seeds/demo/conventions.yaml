@@ -1,0 +1,93 @@
+# Convention profile: the symbols and sign rules each subject textbook uses.
+# Phase 2 uses these for rule-based notation conversion (the arrow-both-ways marker).
+
+conventions:
+  - subject: Physics
+    rule_key: first_law_sign
+    description: "Work in the first law is the work done BY the system."
+    profile:
+      quantity: "work in the first law of thermodynamics"
+      meaning: "work done by the system"
+      symbol: "W"
+      equation: "dQ = dU + dW"
+
+  - subject: Chemistry
+    rule_key: first_law_sign
+    description: "Work in the first law is the work done ON the system."
+    profile:
+      quantity: "work in the first law of thermodynamics"
+      meaning: "work done on the system"
+      symbol: "w"
+      equation: "dU = q + w"
+
+  - subject: Physics
+    rule_key: moles_symbol
+    description: "Number of moles is written with the Greek letter mu."
+    profile:
+      quantity: "amount of gas"
+      meaning: "number of moles"
+      symbol: "mu"
+      equation: "PV = mu R T"
+
+  - subject: Chemistry
+    rule_key: moles_symbol
+    description: "Number of moles is written n."
+    profile:
+      quantity: "amount of gas"
+      meaning: "number of moles"
+      symbol: "n"
+      equation: "pV = n R T"
+
+  - subject: Physics
+    rule_key: pressure_symbol
+    description: "Pressure is written with a capital P."
+    profile:
+      quantity: "pressure"
+      meaning: "pressure of the gas"
+      symbol: "P"
+      equation: "W = P dV"
+
+  - subject: Chemistry
+    rule_key: pressure_symbol
+    description: "Pressure is written with a small p."
+    profile:
+      quantity: "pressure"
+      meaning: "pressure of the gas"
+      symbol: "p"
+      equation: "w = -p dV"
+
+  - subject: Physics
+    rule_key: decay_symbols
+    description: "Decay is written with N, lambda, capital T for half-life, and R for activity."
+    profile:
+      quantity: "radioactive decay"
+      meaning: "N nuclei left, lambda decay constant, T1/2 half-life, R activity"
+      symbol: "N, lambda, T1/2, R"
+      equation: "N = N0 e^(-lambda t)"
+
+  - subject: Chemistry
+    rule_key: first_order_symbols
+    description: "First-order decay is written with concentration in square brackets, k, and small t for half-life."
+    profile:
+      quantity: "first-order reaction"
+      meaning: "[A] concentration left, k rate constant, t1/2 half-life"
+      symbol: "[A], k, t1/2"
+      equation: "[A] = [A]0 e^(-kt)"
+
+  - subject: Chemistry
+    rule_key: log_form
+    description: "Chemistry writes integrated rate laws with base-10 logarithms and the factor 2.303."
+    profile:
+      quantity: "logarithm in rate laws"
+      meaning: "base-10 log with factor 2.303"
+      symbol: "log"
+      equation: "k = (2.303 / t) log([A]0 / [A])"
+
+  - subject: Physics
+    rule_key: log_form
+    description: "Physics writes natural logarithms (ln) and exponentials."
+    profile:
+      quantity: "logarithm in decay and gas laws"
+      meaning: "natural log"
+      symbol: "ln"
+      equation: "t = (1 / lambda) ln(N0 / N)"

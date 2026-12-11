@@ -1,0 +1,356 @@
+# 10 question-pattern cards.
+#
+# parameters:    every parameter lists its allowed values under `choices`.
+# derived:       values computed from the parameters, in order.
+# answer:        SymPy expression for the correct answer.
+# misconceptions: misconception key -> SymPy expression that reproduces that wrong answer
+#                (keys must exist in misconceptions.yaml).
+# conceptual:    hand-written no-calculation questions. Every wrong option names the misconception behind it.
+#
+# `load_seeds.py --check-only` tries EVERY parameter combination and rejects any pattern where two
+# options come out too close together (relative difference under 5%) or two options are equal.
+#
+# exam_frequency is a PLACEHOLDER between 0 and 1 until real past papers are analysed.
+
+patterns:
+  # 1 ---------------------------------------------------------------
+  - id: P-DECAY-REMAINING
+    name: "Fraction remaining after exponential decay"
+    concepts: [radioactive_decay_law, first_order_integrated]
+    ask: "What fraction of the sample is left after n half-lives (t = n x t_half hours)?"
+    parameters:
+      t_half: { choices: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20], unit: hour }
+      n: { choices: [3, 4, 5] }   # n = 1 and 2 are left out on purpose: the wrong answer 1/(2n) equals the right answer there
+    derived:
+      t: "t_half * n"
+    answer: "(1/2)**(t / t_half)"
+    answer_unit: "fraction"
+    axes: [numbers, unknown, context, conceptual]
+    contexts: ["radioactive isotope", "first-order reaction", "medicine in the bloodstream"]
+    misconceptions:
+      decay_fraction_decayed: "1 - (1/2)**(t / t_half)"
+      decay_doubles_per_halflife: "1 / (2 * (t / t_half))"
+      decay_divides_by_n: "1 / (t / t_half)"
+    conceptual:
+      - question: "If the starting amount of a radioactive sample is doubled, its half-life:"
+        concepts: [half_life_radioactive]
+        correct: "stays the same"
+        wrong:
+          - { text: "doubles", misconception: halflife_depends_on_amount }
+          - { text: "halves", misconception: halflife_depends_on_amount }
+          - { text: "gets shorter if the sample is heated", misconception: decay_const_depends_on_temp }
+    exam_frequency: 0.7
+    difficulty: 1
+
+  # 2 ---------------------------------------------------------------
+  - id: P-DECAY-ACTIVITY
+    name: "Activity from the number of nuclei and the half-life"
+    concepts: [activity, decay_constant, half_life_radioactive]
+    ask: "What is the activity of the sample, in decays per second (R = lambda N)?"
+    parameters:
+      N: { choices: [1000000, 2000000, 5000000, 8000000] }
+      t_half: { choices: [10, 20, 50, 100], unit: second }
+    derived:
+      lam: "log(2) / t_half"
+    answer: "lam * N"
+    answer_unit: "decays per second (Bq)"
+    axes: [numbers, unknown, context, conceptual]
+    contexts: ["radioactive isotope", "medical tracer", "carbon dating sample"]
+    misconceptions:
+      halflife_for_lambda: "t_half * N"
+      activity_divides_by_lambda: "N / lam"
+      forgets_ln2: "N / t_half"
+    conceptual:
+      - question: "As a radioactive sample decays, its activity:"
+        concepts: [activity]
+        correct: "falls to half of its value every half-life"
+        wrong:
+          - { text: "stays constant", misconception: activity_stays_constant }
+          - { text: "falls to half of its value every mean life", misconception: meanlife_equals_halflife }
+          - { text: "rises if the sample is cooled", misconception: decay_const_depends_on_temp }
+    exam_frequency: 0.6
+    difficulty: 2
+
+  # 3 ---------------------------------------------------------------
+  - id: P-MEAN-LIFE
+    name: "Mean life from the half-life"
+    concepts: [mean_life, half_life_radioactive]
+    ask: "What is the mean life tau of the nuclide, in the same time unit as the half-life?"
+    parameters:
+      t_half: { choices: [10, 20, 30, 50, 100], unit: minute }
+    derived: {}
+    answer: "t_half / log(2)"
+    answer_unit: "same unit as t_half"
+    axes: [numbers, unknown, conceptual]
+    contexts: ["radioactive isotope"]
+    misconceptions:
+      meanlife_equals_halflife: "t_half"
+      meanlife_times_ln2: "t_half * log(2)"
+      meanlife_twice_halflife: "2 * t_half"
+    conceptual:
+      - question: "For a radioactive nuclide, the mean life compared with the half-life is:"
+        concepts: [mean_life]
+        correct: "longer, about 1.44 times the half-life"
+        wrong:
+          - { text: "equal to the half-life", misconception: meanlife_equals_halflife }
+          - { text: "shorter, about 0.693 times the half-life", misconception: meanlife_times_ln2 }
+          - { text: "exactly twice the half-life", misconception: meanlife_twice_halflife }
+    exam_frequency: 0.4
+    difficulty: 2
+
+  # 4 ---------------------------------------------------------------
+  - id: P-FIRSTORDER-TIME
+    name: "Time for a first-order reaction to reach a given completion"
+    concepts: [first_order_integrated, half_life_first_order, rate_constant]
+    ask: "How long does it take for the given fraction f of the reactant to react?"
+    parameters:
+      t_half: { choices: [5, 10, 20, 30], unit: minute }
+      f: { choices: [0.75, 0.875, 0.9375] }   # fraction reacted; 75%, 87.5%, 93.75% = 2, 3, 4 half-lives
+    derived:
+      k: "log(2) / t_half"
+    answer: "log(1 / (1 - f)) / k"
+    answer_unit: "minute"
+    axes: [numbers, unknown, context, conceptual, mashup]
+    contexts: ["first-order reaction", "drug elimination", "radioactive decay"]
+    misconceptions:
+      firstorder_linear_time: "f / k"
+      firstorder_fraction_remaining_mixup: "log(1 / f) / k"
+      firstorder_fraction_times_halflife: "f * t_half"
+    conceptual:
+      - question: "The half-life of a first-order reaction is 20 min when [A]0 = 0.2 M. When [A]0 = 0.4 M, the half-life is:"
+        concepts: [half_life_first_order]
+        correct: "20 min"
+        wrong:
+          - { text: "40 min", misconception: halflife_firstorder_depends_on_conc }
+          - { text: "10 min", misconception: halflife_firstorder_depends_on_conc }
+          - { text: "80 min", misconception: halflife_firstorder_depends_on_conc }
+      - question: "For a zero-order reaction, doubling the initial concentration [A]0 makes the half-life:"
+        concepts: [zero_order]
+        correct: "twice as long"
+        wrong:
+          - { text: "unchanged", misconception: zero_order_uses_firstorder_halflife }
+          - { text: "half as long", misconception: zero_order_uses_firstorder_halflife }
+          - { text: "four times as long", misconception: zero_order_uses_firstorder_halflife }
+      - question: "The unit of the rate constant k of a zero-order reaction is:"
+        concepts: [rate_constant]
+        correct: "mol L^-1 s^-1"
+        wrong:
+          - { text: "s^-1", misconception: k_units_same }
+          - { text: "L mol^-1 s^-1", misconception: k_units_same }
+          - { text: "mol^-1 L s", misconception: k_units_same }
+      - question: "A + 2B -> products is found by experiment to have rate = k[A]. The order of the reaction is:"
+        concepts: [rate_law_order, molecularity]
+        correct: "1"
+        wrong:
+          - { text: "3, the sum of the coefficients", misconception: molecularity_is_order }
+          - { text: "2, the coefficient of B", misconception: molecularity_is_order }
+          - { text: "3, because order must equal molecularity", misconception: molecularity_is_order }
+    exam_frequency: 0.8
+    difficulty: 2
+
+  # 5 ---------------------------------------------------------------
+  - id: P-ARRHENIUS-RATIO
+    name: "Change in rate constant with temperature"
+    concepts: [arrhenius_equation, activation_energy, rate_constant]
+    ask: "By what factor does the rate constant increase when the temperature rises from T1 to T2 (R = 8.314 J/(mol K))?"
+    parameters:
+      Ea_kJ: { choices: [40, 80, 120], unit: "kJ/mol" }
+      T1: { choices: [300, 310], unit: K }
+      dT: { choices: [10, 20], unit: K }
+    derived:
+      T2: "T1 + dT"
+    answer: "exp(Ea_kJ * 1000 / 8.314 * (1/T1 - 1/T2))"
+    answer_unit: "k2 / k1 (no unit)"
+    axes: [numbers, unknown, context, conceptual]
+    contexts: ["chemical reaction", "food spoilage", "enzyme reaction"]
+    misconceptions:
+      arrhenius_inverted: "exp(Ea_kJ * 1000 / 8.314 * (1/T2 - 1/T1))"
+      arrhenius_kj_not_converted: "exp(Ea_kJ / 8.314 * (1/T1 - 1/T2))"
+      k_doubles_every_10: "2 ** (dT / 10)"
+    conceptual:
+      - question: "Adding a catalyst to a reaction changes:"
+        concepts: [activation_energy]
+        correct: "the activation energy only"
+        wrong:
+          - { text: "the enthalpy change (dH) only", misconception: catalyst_changes_enthalpy }
+          - { text: "both the activation energy and dH", misconception: catalyst_changes_enthalpy }
+          - { text: "dH but not the activation energy", misconception: catalyst_changes_enthalpy }
+      - question: "Reactions A (Ea = 60 kJ/mol) and B (Ea = 90 kJ/mol) have the same A factor and the same temperature. Which has the larger rate constant?"
+        concepts: [activation_energy, arrhenius_equation]
+        correct: "A"
+        wrong:
+          - { text: "B", misconception: higher_ea_faster }
+          - { text: "Both are equal, since the temperature is the same", misconception: higher_ea_faster }
+          - { text: "Cannot be said without the concentrations", misconception: k_depends_on_concentration }
+      - question: "When the temperature of a reaction rises from 300 K to 310 K, its rate constant:"
+        concepts: [arrhenius_equation]
+        correct: "increases by a factor that depends on the activation energy"
+        wrong:
+          - { text: "doubles, for every reaction", misconception: k_doubles_every_10 }
+          - { text: "increases in proportion to T, by a factor of 310/300", misconception: k_proportional_T }
+          - { text: "stays the same, because k depends only on concentration", misconception: k_depends_on_concentration }
+    exam_frequency: 0.7
+    difficulty: 3
+
+  # 6 ---------------------------------------------------------------
+  - id: P-FIRSTLAW-PHYSICS
+    name: "Change in internal energy (physics convention)"
+    concepts: [first_law_physics, internal_energy_phys, work_by_gas]
+    ask: "A gas absorbs heat Q and does work W on its surroundings. What is the change in internal energy, in joules?"
+    parameters:
+      Q: { choices: [200, 300, 400, 500], unit: J }
+      W: { choices: [50, 100, 150], unit: J }
+    derived: {}
+    answer: "Q - W"
+    answer_unit: "J"
+    axes: [numbers, unknown, context, conceptual, mashup]
+    contexts: ["gas in a piston", "heat engine cylinder"]
+    misconceptions:
+      firstlaw_chem_sign_in_physics: "Q + W"
+      firstlaw_reversed: "W - Q"
+      firstlaw_double_negative: "-(Q + W)"
+    conceptual:
+      - question: "During an isothermal expansion of an ideal gas, the heat absorbed by the gas is:"
+        concepts: [isothermal_process_phys]
+        correct: "equal to the work done by the gas"
+        wrong:
+          - { text: "equal to the increase in its internal energy", misconception: isothermal_du_nonzero }
+          - { text: "zero, because the temperature is constant", misconception: adiabatic_isothermal }
+          - { text: "greater than the work done, because internal energy rises", misconception: isothermal_du_nonzero }
+      - question: "An ideal gas expands adiabatically. Its temperature:"
+        concepts: [adiabatic_process_phys]
+        correct: "falls"
+        wrong:
+          - { text: "stays constant, because no heat enters", misconception: adiabatic_isothermal }
+          - { text: "rises, because no heat leaves", misconception: adiabatic_isothermal }
+          - { text: "cannot be said without knowing Q", misconception: adiabatic_isothermal }
+    exam_frequency: 0.8
+    difficulty: 1
+
+  # 7 ---------------------------------------------------------------
+  - id: P-FIRSTLAW-CHEM
+    name: "Change in internal energy (chemistry convention)"
+    concepts: [first_law_chemistry, internal_energy_chem]
+    ask: "A system absorbs heat q and work w is done ON it. What is the change in internal energy, in joules?"
+    parameters:
+      q: { choices: [200, 300, 400, 500], unit: J }
+      w_on: { choices: [50, 100, 150], unit: J }
+    derived: {}
+    answer: "q + w_on"
+    answer_unit: "J"
+    axes: [numbers, unknown, context, conceptual, mashup]
+    contexts: ["gas compressed by a piston", "reaction in a cylinder"]
+    misconceptions:
+      firstlaw_phys_sign_in_chem: "q - w_on"
+      firstlaw_chem_reversed: "w_on - q"
+      firstlaw_chem_negated: "-q - w_on"
+    conceptual:
+      - question: "In dU = q + w, a value w = -5 kJ means:"
+        concepts: [first_law_chemistry]
+        correct: "the system did 5 kJ of work on its surroundings"
+        wrong:
+          - { text: "5 kJ of work was done on the system", misconception: firstlaw_phys_sign_in_chem }
+          - { text: "the gas was compressed", misconception: firstlaw_phys_sign_in_chem }
+          - { text: "the system gained 5 kJ of energy as work", misconception: firstlaw_phys_sign_in_chem }
+    exam_frequency: 0.8
+    difficulty: 1
+
+  # 8 ---------------------------------------------------------------
+  - id: P-WORK-CONSTANT-P
+    name: "Work done by a gas at constant pressure"
+    concepts: [work_by_gas, work_chem_expansion]
+    ask: "A gas expands at constant pressure P_bar (in bar) from V1_L litres by dV_L litres. What is the work done BY the gas, in joules? (1 bar litre = 100 J)"
+    parameters:
+      P_bar: { choices: [1, 2, 3], unit: bar }
+      V1_L: { choices: [2, 4, 5], unit: litre }
+      dV_L: { choices: [1, 2, 3, 5], unit: litre }
+    derived: {}
+    answer: "100 * P_bar * dV_L"
+    answer_unit: "J"
+    axes: [numbers, unknown, context, conceptual]
+    contexts: ["gas in a piston", "balloon expanding"]
+    misconceptions:
+      work_final_volume: "100 * P_bar * (V1_L + dV_L)"
+      work_no_unit_conversion: "P_bar * dV_L"
+      work_sign_flipped: "-100 * P_bar * dV_L"
+    conceptual:
+      - question: "A gas expands against constant external pressure. The work done BY the gas is W = P dV in physics. In chemistry the same process has w equal to:"
+        concepts: [work_chem_expansion]
+        correct: "-p dV, a negative number"
+        wrong:
+          - { text: "+p dV, a positive number", misconception: work_sign_flipped }
+          - { text: "+p dV, because work is the same in every subject", misconception: work_sign_flipped }
+          - { text: "-p V2, using the final volume", misconception: work_final_volume }
+    exam_frequency: 0.7
+    difficulty: 2
+
+  # 9 ---------------------------------------------------------------
+  - id: P-ENTHALPY-GAS-CORRECTION
+    name: "Difference between dH and dU for a reaction with gases"
+    concepts: [enthalpy, heat_capacity_chem]
+    ask: "For a reaction with change in moles of gas dn at temperature T (R = 8.314 J/(mol K)), what is dH - dU, in kJ?"
+    parameters:
+      dn: { choices: [-2, -1, 1, 2] }
+      T: { choices: [298, 300, 400], unit: K }
+    derived: {}
+    answer: "dn * 8.314 * T / 1000"
+    answer_unit: "kJ"
+    axes: [numbers, unknown, context, conceptual]
+    contexts: ["combustion reaction", "ammonia synthesis", "decomposition of a carbonate"]
+    misconceptions:
+      dn_rt_no_kj_conversion: "dn * 8.314 * T"
+      dn_rt_wrong_sign: "-dn * 8.314 * T / 1000"
+      dn_rt_forgets_T: "dn * 8.314 / 1000"
+    conceptual:
+      - question: "For which reaction is dH approximately equal to dU?"
+        concepts: [enthalpy]
+        correct: "C(s) + O2(g) -> CO2(g)"
+        wrong:
+          - { text: "N2(g) + 3H2(g) -> 2NH3(g)", misconception: dh_equals_du }
+          - { text: "CaCO3(s) -> CaO(s) + CO2(g)", misconception: dh_equals_du }
+          - { text: "2H2(g) + O2(g) -> 2H2O(l)", misconception: dh_equals_du }
+      - question: "For C(s) + O2(g) -> CO2(g), the change in moles of gas (dn) is:"
+        concepts: [enthalpy]
+        correct: "0"
+        wrong:
+          - { text: "-1", misconception: dn_counts_all }
+          - { text: "+1", misconception: dn_counts_all }
+          - { text: "+2", misconception: dn_counts_all }
+      - question: "For one mole of an ideal gas, Cp and Cv are related by:"
+        concepts: [specific_heat_gases, heat_capacity_chem]
+        correct: "Cp - Cv = R, so Cp is larger"
+        wrong:
+          - { text: "Cv - Cp = R, so Cv is larger", misconception: cp_less_than_cv }
+          - { text: "Cp = Cv, since both describe the same gas", misconception: cp_less_than_cv }
+          - { text: "Cp + Cv = R", misconception: cp_less_than_cv }
+    exam_frequency: 0.5
+    difficulty: 2
+
+  # 10 --------------------------------------------------------------
+  - id: P-GIBBS-DELTAG
+    name: "Gibbs energy change from dH, dS and T"
+    concepts: [spontaneity_gibbs, enthalpy]
+    ask: "What is dG for the reaction at temperature T, in kJ? (dH in kJ, dS in J/K)"
+    parameters:
+      dH: { choices: [-40, -20, 50, 80], unit: kJ }
+      dS: { choices: [60, 120, 180], unit: "J/K" }
+      T: { choices: [300, 400], unit: K }
+    derived: {}
+    answer: "dH - T * dS / 1000"
+    answer_unit: "kJ"
+    axes: [numbers, unknown, context, conceptual]
+    contexts: ["chemical reaction", "phase change", "dissolving a salt"]
+    misconceptions:
+      gibbs_no_unit_conv: "dH - T * dS"
+      gibbs_sign_ts: "dH + T * dS / 1000"
+      gibbs_reversed: "T * dS / 1000 - dH"
+    conceptual:
+      - question: "A reaction has dG < 0 at 298 K. This means the reaction:"
+        concepts: [spontaneity_gibbs]
+        correct: "can occur on its own, but the rate is not known from dG"
+        wrong:
+          - { text: "will be fast", misconception: spontaneous_means_fast }
+          - { text: "will finish in a short time", misconception: spontaneous_means_fast }
+          - { text: "does not need a catalyst", misconception: spontaneous_means_fast }
+    exam_frequency: 0.6
+    difficulty: 2

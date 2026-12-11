@@ -1,0 +1,63 @@
+# Syllabus topic tree for the demo course.
+# Each topic lists the concept keys (from concepts.yaml) it covers.
+# in_scope: false = the topic is NOT in the course syllabus (shown grey in Prism).
+#
+# NOTE: the in_scope flags are our reading of the CBSE syllabus for these chapters.
+# Check them against the current official CBSE syllabus before a real launch.
+# To add another course, copy this folder to data/seeds/<new_course_id>/ and edit the six files.
+
+course:
+  id: demo
+  name: "CBSE Class 11-12 Physics and Chemistry (NCERT) - demo course"
+
+subjects:
+  - name: Physics
+    topics:
+      - name: "Thermal Physics (Class 11)"
+        in_scope: true
+        children:
+          - name: "Thermodynamics"
+            in_scope: true
+            children:
+              - { name: "Thermal equilibrium and the zeroth law", in_scope: true, concepts: [] }
+              - { name: "Heat, internal energy and work", in_scope: true, concepts: [internal_energy_phys, work_by_gas] }
+              - { name: "First law of thermodynamics", in_scope: true, concepts: [first_law_physics] }
+              - { name: "Specific heat capacity of gases", in_scope: true, concepts: [specific_heat_gases] }
+              - { name: "Isothermal and adiabatic processes", in_scope: true, concepts: [isothermal_process_phys, adiabatic_process_phys] }
+              - { name: "Second law, heat engines and the Carnot cycle", in_scope: true, concepts: [carnot_efficiency] }
+              - { name: "Statistical interpretation of entropy (Boltzmann)", in_scope: false, concepts: [boltzmann_entropy] }
+      - name: "Atoms and Nuclei (Class 12)"
+        in_scope: true
+        children:
+          - name: "Nuclei"
+            in_scope: true
+            children:
+              - { name: "Nuclear size, mass defect and binding energy", in_scope: true, concepts: [binding_energy] }
+              - { name: "Radioactivity: alpha, beta and gamma decay", in_scope: true, concepts: [radioactivity, alpha_beta_gamma_decay] }
+              - { name: "Decay law, half-life, mean life and activity", in_scope: true, concepts: [radioactive_decay_law, decay_constant, half_life_radioactive, mean_life, activity] }
+              - { name: "Decay chains and secular equilibrium (Bateman equations)", in_scope: false, concepts: [bateman_decay_chains] }
+              - { name: "Quantum tunnelling model of alpha decay (Gamow)", in_scope: false, concepts: [gamow_tunnelling] }
+
+  - name: Chemistry
+    topics:
+      - name: "Physical Chemistry: Chemical Kinetics (Class 12)"
+        in_scope: true
+        children:
+          - name: "Chemical Kinetics"
+            in_scope: true
+            children:
+              - { name: "Rate of a reaction", in_scope: true, concepts: [rate_of_reaction] }
+              - { name: "Rate law, order and molecularity", in_scope: true, concepts: [rate_law_order, molecularity, rate_constant] }
+              - { name: "Integrated rate equations: zero and first order", in_scope: true, concepts: [zero_order, first_order_integrated, half_life_first_order] }
+              - { name: "Temperature dependence: Arrhenius equation and activation energy", in_scope: true, concepts: [arrhenius_equation, activation_energy] }
+              - { name: "Second-order integrated rate law", in_scope: false, concepts: [second_order_integrated] }
+              - { name: "Complex mechanisms: steady-state approximation", in_scope: false, concepts: [steady_state_approximation] }
+      - name: "Physical Chemistry: Thermodynamics (Class 11)"
+        in_scope: true
+        children:
+          - name: "Thermodynamics"
+            in_scope: true
+            children:
+              - { name: "Internal energy, work and the first law", in_scope: true, concepts: [internal_energy_chem, first_law_chemistry, work_chem_expansion] }
+              - { name: "Enthalpy and heat capacity", in_scope: true, concepts: [enthalpy, heat_capacity_chem] }
+              - { name: "Spontaneity, entropy and Gibbs energy", in_scope: true, concepts: [spontaneity_gibbs] }

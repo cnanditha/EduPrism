@@ -1,0 +1,73 @@
+# Cross-subject links (the Deja Vu core).
+# type: twin = same idea under a different name | false_friend = same word, different meaning | true_friend = looks different, same idea
+# mapping: what each symbol in concept a corresponds to in concept b
+# breaks: "where the analogy breaks" (shown to the student)
+
+links:
+  - a: radioactive_decay_law
+    b: first_order_integrated
+    type: twin
+    mapping:
+      "N (nuclei left)": "[A] (reactant left)"
+      "N0": "[A]0"
+      "lambda": "k"
+      "t": "t"
+    breaks: "lambda is a property of the nucleus, so temperature and catalysts do not change it. They do change k in a chemical reaction."
+
+  - a: decay_constant
+    b: rate_constant
+    type: twin
+    mapping:
+      "lambda (s^-1)": "k (s^-1, first order)"
+    breaks: "lambda is a fixed property of the nuclide. k changes with temperature (Arrhenius) and with a catalyst, and its units depend on the order of the reaction."
+
+  - a: half_life_radioactive
+    b: half_life_first_order
+    type: twin
+    mapping:
+      "T1/2 = 0.693 / lambda": "t1/2 = 0.693 / k"
+    breaks: "Radioactive half-life never depends on the amount present. In chemistry this holds only for first order: for zero order the half-life depends on the initial concentration."
+
+  - a: activity
+    b: rate_of_reaction
+    type: twin
+    mapping:
+      "R = lambda N": "rate = k [A]"
+    breaks: "Activity counts decays per second for the whole sample, so it grows with sample size. Rate is concentration change per second, so it does not depend on the volume of the vessel."
+
+  - a: first_law_physics
+    b: first_law_chemistry
+    type: twin
+    mapping:
+      "dQ = dU + dW": "dU = q + w"
+      "Q": "q"
+      "W (work done by the system)": "-w (w is work done on the system)"
+    breaks: "Same law, opposite sign for work. Physics counts work done BY the system as positive (W). Chemistry counts work done ON the system as positive (w), so w = -W."
+
+  - a: work_by_gas
+    b: work_chem_expansion
+    type: twin
+    mapping:
+      "W = P dV": "w = -p dV"
+    breaks: "The size of the work is the same. Physics reports work done by the gas as positive when it expands. Chemistry reports the same expansion as negative, because the system loses energy."
+
+  - a: internal_energy_phys
+    b: internal_energy_chem
+    type: twin
+    mapping:
+      "U": "U"
+    breaks: "No difference in meaning. Both are state functions."
+
+  - a: specific_heat_gases
+    b: heat_capacity_chem
+    type: twin
+    mapping:
+      "Cp - Cv = R": "Cp - Cv = R"
+    breaks: "Physics books often write specific heat per mole or per kg without saying so. Check the units before comparing numbers."
+
+  - a: radioactivity
+    b: spontaneity_gibbs
+    type: false_friend
+    mapping:
+      "spontaneous decay (no outside trigger, random timing)": "spontaneous process (delta G < 0)"
+    breaks: "Radioactive decay is called spontaneous because nothing outside triggers it. In thermodynamics, spontaneous means delta G is negative, and says nothing about speed. A spontaneous reaction can be extremely slow."

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, Health, LlmPing } from "@/lib/api";
+import { api, Course, Health, LlmPing } from "@/lib/api";
 
 function Dot({ ok }: { ok: boolean | null }) {
   const c = ok === null ? "bg-outside" : ok ? "bg-known" : "bg-fresh";
@@ -12,9 +12,11 @@ export default function Home() {
   const [healthErr, setHealthErr] = useState(false);
   const [ping, setPing] = useState<LlmPing | null>(null);
   const [loading, setLoading] = useState(false);
+  const [courses, setCourses] = useState<Course[] | null>(null);
 
   useEffect(() => {
     api.health().then(setHealth).catch(() => setHealthErr(true));
+    api.courses().then(setCourses).catch(() => setCourses([]));
   }, []);
 
   async function testAI() {
@@ -54,6 +56,29 @@ export default function Home() {
         >
           {loading ? "Waiting for the model (first call is slow)..." : "Test the AI"}
         </button>
+      </section>
+
+      <section className="mt-6 rounded-xl bg-card p-6 shadow-sm">
+        <h2 className="font-semibold">Phase 1: course data</h2>
+        {courses === null && <p className="mt-4">checking...</p>}
+        {courses !== null && courses.length === 0 && (
+          <p className="mt-4">
+            No course loaded yet. In the backend window run:{" "}
+            <code className="rounded bg-paper px-1">python ../scripts/load_seeds.py --course demo</code>
+          </p>
+        )}
+        {courses?.map((c) => (
+          <div key={c.id} className="mt-4 flex items-start gap-3">
+            <span className="mt-1.5 inline-block h-3 w-3 shrink-0 rounded-full bg-known" />
+            <div>
+              <div className="font-medium">{c.name}</div>
+              <div className="text-sm">
+                {c.subjects} subjects, {c.concepts} concepts, {c.links} cross-subject links,{" "}
+                {c.misconceptions} misconceptions, {c.patterns} question patterns
+              </div>
+            </div>
+          </div>
+        ))}
       </section>
     </main>
   );

@@ -13,3 +13,10 @@ Read any chapter through what you already know.
 
 Copy `.env.example` to `.env` first (`cp .env.example .env`).
 See PROGRESS.md for the build status.
+
+## Phase 1: load the course data
+
+From the `backend` folder (venv active): `pip install -r requirements.txt`, then
+`python ../scripts/load_seeds.py --course demo --check-only` (checks the seed files only), then
+`python ../scripts/load_seeds.py --course demo` (loads them). Seed files live in `data/seeds/<course>/`;
+a new course is a new folder with the same six files.
