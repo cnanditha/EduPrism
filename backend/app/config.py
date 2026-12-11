@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     llm_model: str = "qwen3:8b"
     llm_disable_thinking: bool = True
     embedding_model: str = "BAAI/bge-m3"
+    upload_dir: str = "../data/uploads"
+    max_upload_mb: int = 50
 
     mastery_threshold: float = 0.8
     mastery_gain: float = 0.3

@@ -91,6 +91,7 @@ class Document(Base):
     filename: Mapped[str] = mapped_column(String(255)); sha256: Mapped[str] = mapped_column(String(64), unique=True)
     status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | processing | ready | failed
     pages: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 class Chunk(Base):
     __tablename__ = "chunks"

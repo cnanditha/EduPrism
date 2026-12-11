@@ -1,4 +1,4 @@
-# Phase 0-1. Later phases add: docling, numpy, sentence-transformers, py-fsrs
+# Phase 0-2a. Later phases add: docling (scanned PDFs), numpy, sentence-transformers, py-fsrs
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
 pydantic==2.10.4
@@ -9,3 +9,5 @@ python-dotenv==1.0.1
 pytest==8.3.4
 PyYAML>=6.0
 sympy==1.13.3
+pdfplumber==0.11.11
+python-multipart>=0.0.9

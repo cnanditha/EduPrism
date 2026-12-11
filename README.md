@@ -20,3 +20,7 @@ From the `backend` folder (venv active): `pip install -r requirements.txt`, then
 `python ../scripts/load_seeds.py --course demo --check-only` (checks the seed files only), then
 `python ../scripts/load_seeds.py --course demo` (loads them). Seed files live in `data/seeds/<course>/`;
 a new course is a new folder with the same six files.
+
+## Phase 2a: try the PDF reader
+- Website: upload `data/demo_pdfs/radioactivity.pdf` in the "Phase 2" card.
+- Or from the backend folder: `python ../scripts/ingest_pdf.py ../data/demo_pdfs/radioactivity.pdf`

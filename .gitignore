@@ -7,3 +7,4 @@ node_modules/
 data/demo_pdfs/*.pdf
 data/courses/demo/textbooks/*
 !data/courses/demo/textbooks/.gitkeep
+data/uploads/

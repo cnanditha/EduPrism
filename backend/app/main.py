@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, text
 from app.api.courses import router as courses_router
+from app.api.documents import router as documents_router
 from app.config import settings
 from app.db.session import engine, init_db
 from app.llm.client import LLMError, chat
@@ -16,6 +17,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Prism API", version="0.1.0", lifespan=lifespan)
 app.include_router(courses_router)
+app.include_router(documents_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
