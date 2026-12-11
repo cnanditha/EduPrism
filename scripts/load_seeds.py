@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.course_brain.loader import load_into_db, read_seed_files, validate_seeds  # noqa: E402
+from app.course_brain.loader import load_into_db, read_seed_files, seed_demo_student, validate_seeds  # noqa: E402
 from app.db.session import SessionLocal, init_db  # noqa: E402
 
 
@@ -41,6 +41,7 @@ def main():
     init_db()
     with SessionLocal() as db:
         summary = load_into_db(db, data)
+        summary["demo_student"] = seed_demo_student(db)
     print("\nLoaded:")
     for k, v in summary.items():
         print(f"  {k}: {v}")

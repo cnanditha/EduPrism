@@ -12,6 +12,28 @@ export type LlmPing = { ok: boolean; model: string; reply?: string; error?: stri
 
 export type DocSummary = { id: number; filename: string; status: string; pages: number; error: string | null; chunks: number; by_type: Record<string, number> };
 export type Chunk = { id: number; page: number; type: string; text: string; bbox: { x0: number; y0: number; x1: number; y1: number } | null };
+export type ColouredChunk = {
+  chunk_id: number; page: number; colour: "GREY" | "PURPLE" | "GREEN" | "YELLOW" | "RED";
+  reason: string; bboxes: { page: number; x0: number; y0: number; x1: number; y1: number }[];
+  concept_ids: number[]; text: string;
+};
+export type ColourResult = {
+  chunks: ColouredChunk[];
+  shrink: { original_pages: number; effective_pages: number; percentage_reduction: number };
+};
+export type Bridge = {
+  selected_concept: { key: string; name: string; equations: string[] };
+  familiar_concept: { key: string; name: string; equations: string[] };
+  link_type: string; variable_mapping: Record<string, string>; relationship: string; breaks: string;
+};
+export type Mcq = {
+  id: number; pattern: { key: string; name: string }; stem: string;
+  options: { label: string; text: string }[]; confidence_required: boolean;
+};
+export type McqSubmission = {
+  attempt_id: number; correct: boolean; duplicate: boolean; correct_option: string;
+  explanation: string; mastery: { concept_key: string; mastery: number; blind_spot: boolean }[];
+};
 
 async function upload(file: File): Promise<{ id: number; status: string; duplicate: boolean }> {
   const form = new FormData();
@@ -31,4 +53,15 @@ export const api = {
   document: (id: number) => get<DocSummary>(`/api/documents/${id}`),
   documents: () => get<DocSummary[]>("/api/documents"),
   chunks: (id: number) => get<Chunk[]>(`/api/documents/${id}/chunks`),
+  documentsWithDetails: () => get<DocSummary[]>("/api/documents"),
+  colours: (id: number) => get<ColourResult>(`/api/documents/${id}/colours`),
+  bridge: (chunkId: number) => get<Bridge>(`/api/chunks/${chunkId}/bridge`),
+  mcq: (concept: string) => get<Mcq>(`/api/mcq?concept=${encodeURIComponent(concept)}`),
+  submitMcq: async (body: { question_id: number; option_chosen: string; confidence: string; time_taken: number }): Promise<McqSubmission> => {
+    const res = await fetch(`${BASE}/api/mcq/submit`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail ?? "Submission failed");
+    return res.json();
+  },
 };

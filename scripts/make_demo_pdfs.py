@@ -1,6 +1,7 @@
 """Builds the two demo chapters in data/demo_pdfs/ (needs: pip install reportlab).
 You do NOT need to run this: the PDFs are already included. It is here so they can be regenerated or edited.
 Both chapters are written from scratch (no copyrighted text)."""
+import os
 from pathlib import Path
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
 from reportlab.lib.pagesizes import A4
@@ -10,20 +11,54 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
-FONTS = "/usr/share/fonts/truetype/dejavu/"
-pdfmetrics.registerFont(TTFont("Body", FONTS + "DejaVuSans.ttf"))
-pdfmetrics.registerFont(TTFont("Bold", FONTS + "DejaVuSans-Bold.ttf"))
-pdfmetrics.registerFont(TTFont("Ital", FONTS + "DejaVuSans-Oblique.ttf"))
 
-TITLE = ParagraphStyle("t", fontName="Bold", fontSize=20, leading=26, spaceAfter=14, textColor="#1d3b2a")
-H = ParagraphStyle("h", fontName="Bold", fontSize=13.5, leading=18, spaceBefore=12, spaceAfter=7, textColor="#1d3b2a")
-P = ParagraphStyle("p", fontName="Body", fontSize=10.5, leading=15.5, spaceAfter=9, alignment=TA_JUSTIFY)
-EQ = ParagraphStyle("eq", fontName="Ital", fontSize=12, leading=16, alignment=TA_CENTER, spaceBefore=6, spaceAfter=12)
+def register_fonts():
+    windows_fonts = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+    font_sets = [
+        (Path("C:/Windows/Fonts"), ("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf", "segoeuiz.ttf")),
+        (windows_fonts, ("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf", "segoeuiz.ttf")),
+        (Path("C:/Windows/Fonts"), ("arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf")),
+        (windows_fonts, ("arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf")),
+        (Path("/usr/share/fonts/truetype/dejavu"), (
+            "DejaVuSans.ttf", "DejaVuSans-Bold.ttf",
+            "DejaVuSans-Oblique.ttf", "DejaVuSans-BoldOblique.ttf",
+        )),
+        (Path("/System/Library/Fonts/Supplemental"), (
+            "Arial.ttf", "Arial Bold.ttf", "Arial Italic.ttf", "Arial Bold Italic.ttf",
+        )),
+        (Path("/Library/Fonts"), (
+            "Arial.ttf", "Arial Bold.ttf", "Arial Italic.ttf", "Arial Bold Italic.ttf",
+        )),
+    ]
+
+    for directory, filenames in font_sets:
+        paths = [directory / filename for filename in filenames]
+        if all(path.is_file() for path in paths):
+            for name, path in zip(("Body", "Bold", "Ital", "BoldItal"), paths):
+                pdfmetrics.registerFont(TTFont(name, str(path)))
+            pdfmetrics.registerFontFamily(
+                "Body", normal="Body", bold="Bold", italic="Ital", boldItalic="BoldItal"
+            )
+            return "Body", "Bold", "Ital"
+
+    pdfmetrics.registerFontFamily(
+        "Helvetica", normal="Helvetica", bold="Helvetica-Bold",
+        italic="Helvetica-Oblique", boldItalic="Helvetica-BoldOblique",
+    )
+    return "Helvetica", "Helvetica-Bold", "Helvetica-Oblique"
+
+
+BODY_FONT, BOLD_FONT, ITALIC_FONT = register_fonts()
+
+TITLE = ParagraphStyle("t", fontName=BOLD_FONT, fontSize=20, leading=26, spaceAfter=14, textColor="#1d3b2a")
+H = ParagraphStyle("h", fontName=BOLD_FONT, fontSize=13.5, leading=18, spaceBefore=12, spaceAfter=7, textColor="#1d3b2a")
+P = ParagraphStyle("p", fontName=BODY_FONT, fontSize=10.5, leading=15.5, spaceAfter=9, alignment=TA_JUSTIFY)
+EQ = ParagraphStyle("eq", fontName=ITALIC_FONT, fontSize=12, leading=16, alignment=TA_CENTER, spaceBefore=6, spaceAfter=12)
 
 
 def build(path, title, items, footer):
     def foot(c, d):
-        c.setFont("Body", 8); c.setFillGray(0.45)
+        c.setFont(BODY_FONT, 8); c.setFillGray(0.45)
         c.drawCentredString(A4[0] / 2, 12 * mm, f"{footer}  |  page {d.page}")
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=25 * mm, rightMargin=25 * mm, topMargin=22 * mm, bottomMargin=24 * mm, title=title)
     flow = [Paragraph(title, TITLE)]
