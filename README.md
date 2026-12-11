@@ -1,0 +1,15 @@
+# Prism
+
+Read any chapter through what you already know.
+
+## Run it (Phase 0)
+
+1. Install: Python 3.11+, Node.js 20+, Ollama.
+2. Model:      `ollama pull qwen3:8b`
+3. Backend:    `cd backend && python -m venv .venv && source .venv/bin/activate` (Windows: `.venv\Scripts\activate`)
+               `pip install -r requirements.txt && uvicorn app.main:app --port 8000 --reload`
+4. Frontend:   `cd frontend && npm install && npm run dev`
+5. Open http://localhost:3000 and click **Test the AI**.
+
+Copy `.env.example` to `.env` first (`cp .env.example .env`).
+See PROGRESS.md for the build status.
