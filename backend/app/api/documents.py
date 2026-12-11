@@ -93,7 +93,11 @@ def get_chunks(doc_id: int, db: Session = Depends(get_db)):
     out = []
     for c in chunks:
         t = tags.get(c.id)
-        out.append({"id": c.id, "page": c.page, "type": c.chunk_type, "text": c.text, "bbox": c.bboxes[0] if c.bboxes else None,
+        first_bbox = c.bboxes[0] if c.bboxes else None
+        bbox = None if first_bbox is None else {key: first_bbox[key] for key in ("x0", "y0", "x1", "y1")}
+        bboxes = [{"page": box.get("page", c.page), **{key: box[key] for key in ("x0", "y0", "x1", "y1")}}
+                  for box in c.bboxes]
+        out.append({"id": c.id, "page": c.page, "type": c.chunk_type, "text": c.text, "bbox": bbox, "bboxes": bboxes,
                     "tag": None if t is None else {"teaches": concept_list(t.concept_ids), "mentions": concept_list(t.mentioned_concept_ids),
                                                    "in_syllabus": t.in_syllabus, "notation_changes": t.notation_changes,
                                                    "exam_heat": t.exam_heat, "source": t.tag_source}})

@@ -21,6 +21,7 @@ class Block:
     bold: bool
     chunk_type: str = "paragraph"
     raw: tuple = field(default=(0, 0, 0, 0), repr=False)  # absolute points, used for classification
+    bboxes: list[dict] = field(default_factory=list, repr=False)
 
 
 def _lines(page):
@@ -76,6 +77,21 @@ def _classify(text: str, size: float, bold: bool, x0: float, x1: float, page_w: 
     return "paragraph"
 
 
+def _is_page_continuation(previous: Block, current: Block) -> bool:
+    return (
+        current.page == previous.page + 1
+        and previous.chunk_type == current.chunk_type == "paragraph"
+        and previous.bold == current.bold
+        and abs(previous.size - current.size) <= 1.0
+        and previous.y1 >= 0.75
+        and current.y0 <= 0.25
+        and abs(previous.x0 - current.x0) <= 0.03
+        and not previous.text.rstrip().endswith((".", "!", "?", ";", ":"))
+        and bool(current.text)
+        and current.text[0].islower()
+    )
+
+
 def parse_pdf(path: str | Path) -> list[Block]:
     blocks: list[Block] = []
     with pdfplumber.open(str(path)) as pdf:
@@ -90,13 +106,23 @@ def parse_pdf(path: str | Path) -> list[Block]:
                 x0 = min(l["x0"] for l in grp); x1 = max(l["x1"] for l in grp)
                 top = min(l["top"] for l in grp); bottom = max(l["bottom"] for l in grp)
                 size = max(l["size"] for l in grp); bold = all(l["bold"] for l in grp)
+                bbox = {"page": pno, "x0": x0 / W, "y0": top / H, "x1": x1 / W, "y1": bottom / H}
                 blocks.append(Block(
                     page=pno, x0=x0 / W, y0=top / H, x1=x1 / W, y1=bottom / H,
                     text=text, size=size, bold=bold,
                     chunk_type=_classify(text, size, bold, x0, x1, W, left, right),
                     raw=(x0, top, x1, bottom),
+                    bboxes=[bbox],
                 ))
-    return blocks
+
+    merged: list[Block] = []
+    for block in blocks:
+        if merged and _is_page_continuation(merged[-1], block):
+            merged[-1].text = f"{merged[-1].text.rstrip()} {block.text.lstrip()}"
+            merged[-1].bboxes.extend(block.bboxes)
+        else:
+            merged.append(block)
+    return merged
 
 
 def page_count(path: str | Path) -> int:

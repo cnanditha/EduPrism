@@ -29,6 +29,9 @@ def test_radioactivity_is_cut_into_the_right_kinds_of_chunk():
     assert not any("page 1" in b.text or "page 2" in b.text for b in blocks)  # footers dropped
     decay_law = next(b for b in blocks if b.text.startswith("N = N₀ e^"))
     assert decay_law.chunk_type == "equation" and decay_law.page == 1
+    continued_paragraph = next(b for b in blocks if b.text.startswith("The activity R"))
+    assert continued_paragraph.text.endswith("number of undecayed nuclei.")
+    assert [box["page"] for box in continued_paragraph.bboxes] == [1, 2]
     assert all(0 <= b.x0 < b.x1 <= 1 and 0 <= b.y0 < b.y1 <= 1 for b in blocks)  # boxes are page fractions
 
 
@@ -48,8 +51,10 @@ def test_pipeline_saves_chunks_and_skips_duplicates(tmp_path, monkeypatch):
         process_document(db, doc.id)
         db.refresh(doc)
         assert doc.status == "ready" and doc.pages == 2
-        n = len(db.scalars(select(m.Chunk).where(m.Chunk.document_id == doc.id)).all())
-        assert n == 29
+        chunks = db.scalars(select(m.Chunk).where(m.Chunk.document_id == doc.id)).all()
+        assert len(chunks) == 29
+        continued_paragraph = next(c for c in chunks if c.text.startswith("The activity R"))
+        assert [box["page"] for box in continued_paragraph.bboxes] == [1, 2]
         again, dup2 = register_pdf(db, "copy-of-the-same-file.pdf", RADIO.read_bytes())
         assert dup2 and again.id == doc.id  # same fingerprint: reused, not re-processed
 
@@ -83,6 +88,8 @@ def test_upload_api_end_to_end(tmp_path, monkeypatch):
         assert c.post("/api/documents", files={"file": ("notes.txt", b"hello", "text/plain")}).status_code == 400
         chunks = c.get(f"/api/documents/{up['id']}/chunks").json()
         assert chunks[0]["type"] == "title" and chunks[0]["bbox"]["x0"] < chunks[0]["bbox"]["x1"]
+        continued_paragraph = next(chunk for chunk in chunks if chunk["text"].startswith("The activity R"))
+        assert [box["page"] for box in continued_paragraph["bboxes"]] == [1, 2]
         assert c.get(f"/api/documents/{up['id']}/file").status_code == 200
 
 

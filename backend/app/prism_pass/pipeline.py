@@ -54,7 +54,11 @@ def process_document(db: Session, doc_id: int) -> None:
         for b in blocks:
             db.add(m.Chunk(
                 document_id=doc.id, page=b.page, chunk_type=b.chunk_type, text=b.text,
-                bboxes=[{"x0": round(b.x0, 4), "y0": round(b.y0, 4), "x1": round(b.x1, 4), "y1": round(b.y1, 4)}],
+                bboxes=[
+                    {"page": box["page"], "x0": round(box["x0"], 4), "y0": round(box["y0"], 4),
+                     "x1": round(box["x1"], 4), "y1": round(box["y1"], 4)}
+                    for box in b.bboxes
+                ],
             ))
         doc.pages = page_count(path)
         doc.status = "ready"

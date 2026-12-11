@@ -326,3 +326,45 @@ def load_into_db(db: Session, data: dict) -> dict:
         "misconceptions": len(data["misconceptions"]["misconceptions"]),
         "patterns": len(data["patterns"]["patterns"]),
     }
+
+
+def seed_demo_student(db: Session) -> dict:
+    """Create the fixed demo student and its repeatable baseline mastery."""
+    course = db.scalar(select(m.Course).where(m.Course.name.like("%demo course%")).order_by(m.Course.id))
+    if course is None:
+        return {"student": 0, "mastery": 0}
+
+    student = db.scalar(select(m.User).where(m.User.name == "Demo Student").order_by(m.User.id))
+    if student is None:
+        student = m.User(name="Demo Student", course_id=course.id, onboarding_done=True)
+        db.add(student)
+        db.flush()
+
+    mastered = {
+        "first_order_integrated": 0.90,
+        "half_life_first_order": 0.90,
+        "rate_constant": 0.85,
+        "rate_of_reaction": 0.80,
+    }
+    unmastered = {
+        "radioactive_decay_law": 0.20,
+        "decay_constant": 0.10,
+        "half_life_radioactive": 0.10,
+        "mean_life": 0.00,
+        "activity": 0.00,
+        "radioactivity": 0.30,
+    }
+    created = 0
+    for key, value in {**mastered, **unmastered}.items():
+        concept = db.scalar(select(m.Concept).where(m.Concept.key == key))
+        if concept is None:
+            continue
+        row = db.scalar(select(m.Mastery).where(m.Mastery.user_id == student.id, m.Mastery.concept_id == concept.id))
+        if row is None:
+            db.add(m.Mastery(user_id=student.id, concept_id=concept.id, mastery=value, blind_spot=False))
+            created += 1
+        else:
+            # Never overwrite mastery progress that the student has earned.
+            pass
+    db.commit()
+    return {"student": student.id, "mastery": created}
