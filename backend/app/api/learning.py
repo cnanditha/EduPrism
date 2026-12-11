@@ -323,7 +323,7 @@ def generate_mcq(concept: str, pattern: str | None = None, db: Session = Depends
         for label, (key, value) in zip(["A", "B", "C", "D"], all_options):
             shuffled[label] = _format_option(value, unit)
             misconception_map[label] = None if key == "CORRECT" else key
-        correct_label = next(label for label, key in zip(["A", "B", "C", "D"], all_options) if key == "CORRECT")
+        correct_label = next(label for label, (key, _value) in zip(["A", "B", "C", "D"], all_options) if key == "CORRECT")
         question_params = {
             "concept": concept,
             "stem": stem,
