@@ -206,6 +206,7 @@ export default function Home() {
   const [fogData, setFogData] = useState<FogData | null>(null);
   const [fogFilter, setFogFilter] = useState<"All" | "Physics" | "Chemistry">("All");
   const [view, setView] = useState<"pdf" | "fog">("pdf");
+  const [lastPractice, setLastPractice] = useState<{ concept: string; pattern?: string }>({ concept: "radioactive_decay_law" });
 
   async function refreshColours(docId: number) {
     setColours(await api.colours(docId));
@@ -321,6 +322,7 @@ export default function Home() {
 
   async function practice(conceptKey = "radioactive_decay_law", patternKey?: string) {
     setSubmission(null); setChoice(""); setConfidence("");
+    setLastPractice({ concept: conceptKey, pattern: patternKey });
     setView("pdf");
     try { setMcq(await api.mcq(conceptKey, patternKey)); } catch { setMcq(null); }
   }
@@ -578,7 +580,7 @@ export default function Home() {
                   </button>
                 ))}
               </div>
-              <button disabled={!choice || !confidence} onClick={submit}
+              <button disabled={!choice || !confidence || !!submission} onClick={submit}
                 className="mt-3 w-full rounded bg-slate-900 py-2 text-sm font-semibold text-white disabled:opacity-40">Submit answer</button>
             </div>
           )}
@@ -588,6 +590,12 @@ export default function Home() {
               <b>{submission.correct ? "Correct" : "Incorrect"}</b>{submission.duplicate ? " · duplicate submission" : ""}
               <p className="mt-1">{submission.explanation}</p>
               {!submission.correct && <p className="mt-1 font-semibold">Correct option: {submission.correct_option}</p>}
+              <button
+                onClick={() => practice(lastPractice.concept, lastPractice.pattern)}
+                className="mt-3 w-full rounded bg-emerald-800 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
+              >
+                Next question →
+              </button>
             </div>
           )}
 
