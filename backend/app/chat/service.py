@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -36,7 +37,10 @@ def _mastery_context(db: Session, student_id: int, relevant_ids: set[int]) -> st
     return "\n".join(lines) if lines else "No mastery record is available for the retrieved concepts."
 
 
-def build_chat_context(db: Session, student_id: int, document_id: int, message: str) -> ChatContext:
+def build_chat_context(db: Session, student_id: int, document_id: int, message: str,
+                       chunk_id: int | None = None) -> ChatContext:
+    """Prompt for Ask Prism, grounded in the OPEN document: concepts come from what the document teaches
+    (plus their cross-subject twins), never from the whole course."""
     student = db.get(m.User, student_id)
     if student is None:
         raise ValueError("Student not found")
@@ -47,8 +51,36 @@ def build_chat_context(db: Session, student_id: int, document_id: int, message: 
         raise ValueError("The selected document is not ready")
 
     brain = from_db(db, student.course_id)
-    retrieved = ConceptIndex(brain.concepts).top_k(message, k=10)
-    retrieved_keys = [key for key, score in retrieved if score >= 0.12]
+    id_key = {concept.id: key for key, concept in brain.concepts.items() if concept.id is not None}
+    chunks = db.scalars(select(m.Chunk).where(m.Chunk.document_id == document_id).order_by(m.Chunk.id)).all()
+    tags = {
+        tag.chunk_id: tag
+        for tag in db.scalars(select(m.ChunkTag).where(m.ChunkTag.chunk_id.in_([chunk.id for chunk in chunks])))
+    }
+
+    # what this document teaches, and the twins of those concepts in the other subject
+    taught = Counter()
+    doc_ids: set[int] = set()
+    for tag in tags.values():
+        taught.update(tag.concept_ids or [])
+        doc_ids |= set(tag.concept_ids or []) | set(tag.mentioned_concept_ids or [])
+    twin_links = db.scalars(select(m.ConceptLink).where(
+        (m.ConceptLink.concept_a_id.in_(doc_ids)) | (m.ConceptLink.concept_b_id.in_(doc_ids))
+    )).all() if doc_ids else []
+    allowed = set(doc_ids)
+    for link in twin_links:
+        allowed.update([link.concept_a_id, link.concept_b_id])
+
+    retrieved = ConceptIndex(brain.concepts).top_k(message, k=20)
+    retrieved_keys = [
+        key for key, score in retrieved
+        if score >= 0.12 and brain.concepts[key].id in allowed
+    ][:10]
+    off_topic = False
+    if not retrieved_keys:
+        # the question does not match the document: anchor on what the document teaches instead
+        retrieved_keys = [id_key[cid] for cid, _ in taught.most_common(3) if cid in id_key]
+        off_topic = True
     if not retrieved_keys:
         return ChatContext(
             prompt=(
@@ -69,15 +101,6 @@ def build_chat_context(db: Session, student_id: int, document_id: int, message: 
     for link in links:
         relevant_ids.update([link.concept_a_id, link.concept_b_id])
 
-    chunks = db.scalars(
-        select(m.Chunk).where(m.Chunk.document_id == document_id).order_by(m.Chunk.id)
-    ).all()
-    tags = {
-        tag.chunk_id: tag
-        for tag in db.scalars(
-            select(m.ChunkTag).where(m.ChunkTag.chunk_id.in_([chunk.id for chunk in chunks]))
-        )
-    }
     scored_chunks = []
     for chunk in chunks:
         tag = tags.get(chunk.id)
@@ -90,11 +113,13 @@ def build_chat_context(db: Session, student_id: int, document_id: int, message: 
             scored_chunks.append((score, chunk))
     scored_chunks.sort(key=lambda item: (-item[0], item[1].id))
     selected_chunks = [chunk for _, chunk in scored_chunks[:8]]
+    open_chunk = next((c for c in chunks if c.id == chunk_id), None) if chunk_id else None
+    if open_chunk is not None and open_chunk not in selected_chunks:
+        selected_chunks.insert(0, open_chunk)
 
     concept_context = _concept_context(brain, retrieved_keys[:5])
     mastery_context = _mastery_context(db, student_id, relevant_ids)
     link_lines = []
-    id_key = {concept.id: key for key, concept in brain.concepts.items() if concept.id is not None}
     for link in links:
         a, b = id_key.get(link.concept_a_id), id_key.get(link.concept_b_id)
         if a and b:
@@ -104,13 +129,21 @@ def build_chat_context(db: Session, student_id: int, document_id: int, message: 
                 f"Where the analogy breaks: {link.breaks_note}"
             )
 
-    chunk_lines = [
-        f"- Page {chunk.page}: {chunk.text}"
-        for chunk in selected_chunks
-    ]
+    chunk_lines = [f"- Page {chunk.page}: {chunk.text}" for chunk in selected_chunks]
     source_pages = sorted({chunk.page for chunk in selected_chunks})
+    topics = ", ".join(brain.concepts[id_key[cid]].name for cid, _ in taught.most_common(4) if cid in id_key)
+
+    notes = f"DOCUMENT THE STUDENT IS READING\n{document.filename}. Main topics: {topics or 'unknown'}.\n\n"
+    if open_chunk is not None:
+        notes += f"SECTION THE STUDENT HAS OPEN (page {open_chunk.page})\n{open_chunk.text}\n\n"
+    if off_topic:
+        notes += (
+            "NOTE: the question does not match what this document teaches. Say so in one sentence, then answer "
+            "only if the supplied context supports it, anchored on the document's own topics.\n\n"
+        )
 
     prompt = (
+        notes +
         "STUDENT QUESTION\n"
         f"{message}\n\n"
         "RELEVANT COURSE BRAIN CONCEPTS\n"

@@ -16,6 +16,7 @@ from app.colouring.service import MASTERY_THRESHOLD, colour_chunks
 from app.db import models as m
 from app.db.session import get_db
 from app.learning.fog import fog_of_war
+from app.mcq_engine.engine import Exhausted, concept_for_chunk_or_document, make_mcq
 
 router = APIRouter(prefix="/api")
 
@@ -216,141 +217,20 @@ def _format_option(value: float, unit: str) -> str:
 
 
 @router.get("/mcq")
-def generate_mcq(concept: str, pattern: str | None = None, db: Session = Depends(get_db)):
-    target = db.scalar(select(m.Concept).where(m.Concept.key == concept))
-    if target is None:
-        raise HTTPException(404, "Concept not found")
-    patterns = db.scalars(select(m.Pattern)).all()
-    relevant = [
-        p for p in patterns
-        if concept in (p.skeleton or {}).get("concepts", [])
-        or any(concept in item.get("concepts", []) for item in (p.skeleton or {}).get("conceptual", []))
-    ]
-    if not relevant:
-        raise HTTPException(404, "No question pattern is available for this concept")
-    if pattern:
-        selected = next((p for p in relevant if p.key == pattern), None)
-        if selected is None:
-            raise HTTPException(404, "Pattern is not relevant to this concept")
-        pattern_row = selected
-    else:
-        pattern_row = random.choice(relevant)
-    pattern = pattern_row
-    skeleton = pattern.skeleton or {}
-
-    conceptual = [
-        item for item in (skeleton.get("conceptual") or [])
-        if concept in item.get("concepts", [])
-    ] or skeleton.get("conceptual") or []
-    if conceptual and random.random() < 0.35:
-        item = random.choice(conceptual)
-        wrong = item["wrong"][:3]
-        options = [item["correct"]] + [w["text"] for w in wrong]
-        misconception_map = {"A": None}
-        labels = ["A", "B", "C", "D"]
-        random.shuffle(labels)
-        shuffled = {}
-        option_data = list(enumerate(options))
-        random.shuffle(option_data)
-        for label, (_, text) in zip(labels, option_data):
-            shuffled[label] = text
-            misconception_map[label] = None if text == item["correct"] else next(
-                (w["misconception"] for w in wrong if w["text"] == text), None
-            )
-        correct_label = next(label for label, text in shuffled.items() if text == item["correct"])
-        stem = item["question"]
-        question_axis = "conceptual"
-        question_params = {
-            "concept": concept,
-            "stem": stem,
-            "variant": item["question"],
-            "concepts": item.get("concepts", []),
-        }
-    else:
-        params = pattern.param_ranges or {}
-        values = {name: random.choice(spec["choices"]) for name, spec in params.items()}
-        for name, expr in (skeleton.get("derived") or {}).items():
-            values[name] = _eval_expr(expr, values)
-
-        stem = f"{skeleton.get('ask', pattern.name)}"
-        unit = skeleton.get("answer_unit", "")
-        text_values = []
-        for name, spec in params.items():
-            value = values[name]
-            display = str(int(value)) if float(value).is_integer() else str(value)
-            text_values.append(f"{name} = {display}" + (f" {spec.get('unit', '')}" if spec.get("unit") else ""))
-        stem = f"{stem} Given " + ", ".join(text_values) + "."
-        question_axis = random.choice(skeleton.get("axes") or ["personalized"])
-
-        symbols = {name: sympy.Symbol(name) for name in values}
-        derived_names = set(skeleton.get("derived") or {})
-        names = set(values) | derived_names
-        names = {name: sympy.Symbol(name) for name in names}
-        correct = float(parse_expr(skeleton["answer"], local_dict=names).subs(
-            {names[name]: value for name, value in values.items()}
-        ).evalf())
-        misconceptions = skeleton.get("misconceptions") or {}
-        option_values = [("CORRECT", correct)]
-        for key, expr_text in misconceptions.items():
-            try:
-                value = float(parse_expr(expr_text, local_dict=names).subs(
-                    {names[name]: value for name, value in values.items()}
-                ).evalf())
-            except Exception:
-                continue
-            option_values.append((key, value))
-
-        unique = []
-        seen = set()
-        for key, value in option_values:
-            if not math.isfinite(value):
-                continue
-            structural = round(value, 8)
-            if structural not in seen:
-                seen.add(structural)
-                unique.append((key, value))
-        if len(unique) < 4:
-            raise HTTPException(500, "Pattern did not produce four validated options")
-        shuffled = {}
-        random.shuffle(unique)
-        selected = [unique[0] if unique[0][0] == "CORRECT" else next(x for x in unique if x[0] == "CORRECT")]
-        others = [x for x in unique if x[0] != "CORRECT"][:3]
-        if len(others) < 3:
-            raise HTTPException(500, "Pattern did not produce three distractors")
-        all_options = [selected[0], *others]
-        random.shuffle(all_options)
-        misconception_map = {}
-        for label, (key, value) in zip(["A", "B", "C", "D"], all_options):
-            shuffled[label] = _format_option(value, unit)
-            misconception_map[label] = None if key == "CORRECT" else key
-        correct_label = next(label for label, (key, _value) in zip(["A", "B", "C", "D"], all_options) if key == "CORRECT")
-        question_params = {
-            "concept": concept,
-            "stem": stem,
-            "values": values,
-            "variant": json.dumps(values, sort_keys=True),
-        }
-
-    question = m.Question(
-        pattern_id=pattern.id,
-        axis=question_axis,
-        params=question_params,
-        context=random.choice(pattern.contexts or ["exam context"]),
-        stem=stem,
-        options=[shuffled[l] for l in ["A", "B", "C", "D"]],
-        correct_option=correct_label,
-        option_misconceptions=misconception_map,
-    )
-    db.add(question)
-    db.commit()
-    db.refresh(question)
-    return {
-        "id": question.id,
-        "pattern": {"key": pattern.key, "name": pattern.name},
-        "stem": stem,
-        "options": [{"label": l, "text": shuffled[l]} for l in ["A", "B", "C", "D"]],
-        "confidence_required": True,
-    }
+def generate_mcq(concept: str | None = None, pattern: str | None = None, chunk_id: int | None = None,
+                 document_id: int | None = None, db: Session = Depends(get_db)):
+    """Next question. Follows the open section (chunk_id) or document; never repeats a variant for the student."""
+    user = _demo_user(db)
+    if concept is None:
+        concept = concept_for_chunk_or_document(db, chunk_id, document_id)
+        if concept is None:
+            raise HTTPException(404, "No practice questions exist for this section yet")
+    try:
+        return make_mcq(db, user.id, concept, pattern)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc))
+    except Exhausted as exc:
+        raise HTTPException(409, str(exc))
 
 
 class SubmitRequest(BaseModel):

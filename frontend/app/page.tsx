@@ -206,7 +206,8 @@ export default function Home() {
   const [fogData, setFogData] = useState<FogData | null>(null);
   const [fogFilter, setFogFilter] = useState<"All" | "Physics" | "Chemistry">("All");
   const [view, setView] = useState<"pdf" | "fog">("pdf");
-  const [lastPractice, setLastPractice] = useState<{ concept: string; pattern?: string }>({ concept: "radioactive_decay_law" });
+  const [lastPractice, setLastPractice] = useState<{ concept?: string; pattern?: string; chunkId?: number }>({});
+  const [practiceMessage, setPracticeMessage] = useState<string | null>(null);
 
   async function refreshColours(docId: number) {
     setColours(await api.colours(docId));
@@ -320,11 +321,19 @@ export default function Home() {
     }
   }
 
-  async function practice(conceptKey = "radioactive_decay_law", patternKey?: string) {
-    setSubmission(null); setChoice(""); setConfidence("");
-    setLastPractice({ concept: conceptKey, pattern: patternKey });
+  // Practice follows what the student is looking at: an explicit concept (blind spot / Fog map tile),
+  // else the open section, else the open document's main topic.
+  async function practice(target: { concept?: string; pattern?: string; chunkId?: number } = {}) {
+    const resolved = target.concept || target.chunkId ? target : { chunkId: selectedChunk?.chunk_id };
+    setSubmission(null); setChoice(""); setConfidence(""); setPracticeMessage(null);
+    setLastPractice(resolved);
     setView("pdf");
-    try { setMcq(await api.mcq(conceptKey, patternKey)); } catch { setMcq(null); }
+    try {
+      setMcq(await api.mcq({ ...resolved, documentId: doc?.id }));
+    } catch (error) {
+      setMcq(null);
+      setPracticeMessage(error instanceof Error ? error.message : "No question is available.");
+    }
   }
 
   async function submit() {
@@ -359,6 +368,7 @@ export default function Home() {
         student_id: studentId,
         document_id: doc.id,
         message,
+        chunk_id: selectedChunk?.chunk_id,
       });
       setChatMessages((messages) => [
         ...messages,
@@ -425,7 +435,7 @@ export default function Home() {
                 data={fogData}
                 filter={fogFilter}
                 onFilter={setFogFilter}
-                onPractice={practice}
+                onPractice={(conceptKey, patternKey) => practice({ concept: conceptKey, pattern: patternKey })}
               />
             ) : (
               <div className="p-6 text-sm text-slate-500">Loading Fog of War...</div>
@@ -455,8 +465,9 @@ export default function Home() {
 
         <aside className="overflow-y-auto border-l border-slate-300 bg-white p-4">
           <button onClick={() => practice()} className="w-full rounded-lg bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900">
-            Practice: Radioactive decay
+            {selectedChunk ? "Practice this section" : "Practice this document"}
           </button>
+          {practiceMessage && <p className="mt-2 rounded bg-amber-50 p-2 text-xs text-amber-800">{practiceMessage}</p>}
 
           {blindSpots.map((blindSpot) => (
             <div key={blindSpot.misconception_key} className="mt-4 rounded-xl border border-purple-400 bg-purple-50 p-4">
@@ -468,7 +479,7 @@ export default function Home() {
                 {blindSpot.incorrect_sure_attempts} distinct confident incorrect answers
               </p>
               <button
-                onClick={() => practice(blindSpot.concept_key)}
+                onClick={() => practice({ concept: blindSpot.concept_key })}
                 className="mt-3 w-full rounded-lg bg-purple-700 px-3 py-2 text-xs font-semibold text-white"
               >
                 Targeted practice: {blindSpot.concept_name}
@@ -562,7 +573,10 @@ export default function Home() {
 
           {mcq && (
             <div className="mt-5 rounded-xl border border-slate-300 p-4">
-              <div className="text-xs text-slate-500">{mcq.pattern.name}</div>
+              <div className="text-xs text-slate-500">
+                {mcq.concept ? `${mcq.concept.name} · ` : ""}{mcq.pattern.name}
+                {typeof mcq.variants_left === "number" ? ` · ${mcq.variants_left} new variants left` : ""}
+              </div>
               <h3 className="mt-2 font-semibold">{mcq.stem}</h3>
               <div className="mt-3 space-y-2">
                 {mcq.options.map((option) => (
@@ -591,7 +605,7 @@ export default function Home() {
               <p className="mt-1">{submission.explanation}</p>
               {!submission.correct && <p className="mt-1 font-semibold">Correct option: {submission.correct_option}</p>}
               <button
-                onClick={() => practice(lastPractice.concept, lastPractice.pattern)}
+                onClick={() => practice(lastPractice)}
                 className="mt-3 w-full rounded bg-emerald-800 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
               >
                 Next question →
