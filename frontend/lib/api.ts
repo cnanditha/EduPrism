@@ -25,6 +25,7 @@ export type ColouredChunk = {
   chunk_id: number; page: number; colour: "GREY" | "PURPLE" | "GREEN" | "YELLOW" | "RED";
   reason: string; bboxes: { page: number; x0: number; y0: number; x1: number; y1: number }[];
   concept_ids: number[]; text: string;
+  exam_heat?: number; // 0-5, how often this idea is asked in exams (placeholder data for now)
   notation_changes: {
     rule_key: string;
     from_subject: string;
@@ -44,7 +45,7 @@ export type Bridge = {
   link_type: string; variable_mapping: Record<string, string>; relationship: string; breaks: string;
 };
 export type Mcq = {
-  id: number; pattern: { key: string; name: string }; stem: string;
+  id: number; pattern: { key: string; name: string }; concept?: { key: string; name: string }; variants_left?: number; stem: string;
   options: { label: string; text: string }[]; confidence_required: boolean;
 };
 export type McqSubmission = {
@@ -123,15 +124,23 @@ export const api = {
   documentsWithDetails: () => get<DocSummary[]>("/api/documents"),
   colours: (id: number) => get<ColourResult>(`/api/documents/${id}/colours`),
   bridge: (chunkId: number) => get<Bridge>(`/api/chunks/${chunkId}/bridge`),
-  mcq: (concept: string, patternKey?: string) =>
-    get<Mcq>(`/api/mcq?concept=${encodeURIComponent(concept)}${patternKey ? `&pattern=${encodeURIComponent(patternKey)}` : ""}`),
+  mcq: async (target: { concept?: string; pattern?: string; chunkId?: number; documentId?: number }): Promise<Mcq> => {
+    const q = new URLSearchParams();
+    if (target.concept) q.set("concept", target.concept);
+    if (target.pattern) q.set("pattern", target.pattern);
+    if (target.chunkId) q.set("chunk_id", String(target.chunkId));
+    if (target.documentId) q.set("document_id", String(target.documentId));
+    const res = await fetch(`${BASE}/api/mcq?${q.toString()}`, { cache: "no-store" });
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail ?? "No question available");
+    return res.json();
+  },
   demoStudent: () => get<Student>("/api/students/demo"),
   blindSpots: (studentId: number) =>
     get<{ student_id: number; blind_spots: BlindSpot[] }>(`/api/blind-spots?student_id=${studentId}`),
   fogOfWar: (studentId: number) => get<FogData>(`/api/fog-of-war?student_id=${studentId}`),
   chatHistory: (studentId: number, documentId: number) =>
     get<{ messages: ChatMessage[] }>(`/api/chat/history?student_id=${studentId}&document_id=${documentId}`),
-  chat: async (body: { student_id: number; document_id: number; message: string }): Promise<ChatResponse> => {
+  chat: async (body: { student_id: number; document_id: number; message: string; chunk_id?: number }): Promise<ChatResponse> => {
     const res = await fetch(`${BASE}/api/chat`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     });

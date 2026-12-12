@@ -8,7 +8,7 @@
 | 2b. Understand the PDF | Tag chunks with concepts, mark out-of-syllabus, notation changes, exam heat | Done (verified: complete backend suite passes, including tagging, notation and database paths) |
 | 3. Core experience | PDF viewer, colours, Chapter Shrink, cross-subject bridge, MCQ engine, re-colouring | Implemented; backend suite and frontend build verified |
 | 4. Should-haves | Ask Prism, Fog of War | Implemented; backend and frontend checks verified |
-| 5. Polish | Fill MCQ buffer, rehearse, backup video | Not started |
+| 5. Polish | No-repeat MCQs, document-aware practice and chat, rehearse, backup video | In progress: engine and grounding fixes done (see notes); rehearsal and backup video still to do |
 
 ## Notes
 - Phase 2a uses pdfplumber (small install, works on normal digital PDFs). Docling (big install, also reads scans and complex layouts) is planned as an optional upgrade; the rest of the pipeline does not care which parser is used.
@@ -36,3 +36,6 @@
 - Verified frontend after Fog of War: `npx tsc --noEmit` and `npm run build` passed.
 - Live browser verification: the running frontend loaded `radioactivity.pdf`, displayed the Fog of War dashboard, filtered Chemistry, and launched the matching `P-FIRSTORDER-TIME` pattern card.
 - Full backend suite result: `30 passed` before the final pattern-specific MCQ endpoint adjustment; that final adjustment was live-verified in the browser rather than rerun through the full suite.
+- Phase 5 (polish), done so far: (1) MCQ engine moved to `backend/app/mcq_engine/engine.py`. A student never gets the same question twice: every parameter combination and conceptual question is a "variant", used once per student (answered or merely generated). When all variants for a topic are used, `/api/mcq` returns 409 "You have seen every question variant" and the page shows it. Semantic (embedding) novelty is NOT built. (2) `/api/mcq` takes `chunk_id` / `document_id`, so Practice follows the open section or document (label is now "Practice this section / document"); the Fog map and blind-spot buttons still pass an explicit concept. (3) Ask Prism only retrieves concepts the open document teaches (plus their cross-subject twins), adds the open section and document name to the prompt, and falls back to the document's own topics with a warning note when the question is off-topic. `POST /api/chat` accepts an optional `chunk_id`. (4) `reportlab` added to requirements; `tests/conftest.py` builds the demo PDFs when missing.
+- No MCQ buffer is needed: questions are generated instantly by SymPy with no LLM call, so there is nothing to pre-generate.
+- Phase 5 verification (sandbox): new tests `test_mcq_engine.py` (4) and a chat grounding test pass; `tsc --noEmit` and `npm run build` pass. In the sandbox 3 PDF-layout tests in `test_pdf_pipeline.py` fail because the sandbox's reportlab lays out the demo PDF differently from Windows (page-spanning paragraph); they passed on the laptop before and are untouched by this work, but re-run them on the laptop.

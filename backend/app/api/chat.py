@@ -15,12 +15,13 @@ class ChatRequest(BaseModel):
     student_id: int
     document_id: int
     message: str = Field(min_length=1, max_length=2000)
+    chunk_id: int | None = None          # the section the student has open, if any
 
 
 @router.post("/chat")
 async def chat(request: ChatRequest, db: Session = Depends(get_db)):
     try:
-        context = build_chat_context(db, request.student_id, request.document_id, request.message)
+        context = build_chat_context(db, request.student_id, request.document_id, request.message, request.chunk_id)
     except ValueError as exc:
         raise HTTPException(404, str(exc))
 

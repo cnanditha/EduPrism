@@ -11,3 +11,4 @@ PyYAML>=6.0
 sympy==1.13.3
 pdfplumber==0.11.11
 python-multipart>=0.0.9
+reportlab>=4.0   # only to build the demo PDFs (scripts/make_demo_pdfs.py)

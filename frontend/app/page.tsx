@@ -15,6 +15,22 @@ const COLOURS: Record<string, { bg: string; border: string; label: string }> = {
   RED: { bg: "rgba(211,47,47,.28)", border: "#d32f2f", label: "New / unmastered" },
 };
 
+// Exam heat: 5 small bars, filled according to 0-5. Hotter = asked more often in exams.
+function ExamHeat({ heat, compact = false }: { heat: number; compact?: boolean }) {
+  const level = Math.max(0, Math.min(5, Math.round(heat)));
+  const w = compact ? 5 : 9, h = compact ? 9 : 14;
+  return (
+    <span className="inline-flex items-end gap-[2px]" role="img" aria-label={`Exam heat ${level} out of 5`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span key={i} style={{
+          width: w, height: h * (0.55 + 0.09 * i), borderRadius: 1,
+          background: i <= level ? (level >= 4 ? "#dc2626" : level >= 2 ? "#f97316" : "#fbbf24") : "#d1d5db",
+        }} />
+      ))}
+    </span>
+  );
+}
+
 const FOG_STYLES = {
   FOG: { card: "border-slate-300 bg-slate-50", badge: "bg-slate-200 text-slate-700", label: "Fog" },
   EXPLORED: { card: "border-amber-300 bg-amber-50", badge: "bg-amber-200 text-amber-900", label: "Explored" },
@@ -161,6 +177,16 @@ function PdfPage({
                   background: style.bg, border: `1px solid ${style.border}`, borderRadius: 3,
                 }}
               />
+              {(chunk.exam_heat ?? 0) > 0 && chunk.colour !== "GREY" && (
+                <span
+                  key={`${chunk.chunk_id}-${index}-heat`}
+                  title={`Exam heat ${chunk.exam_heat}/5: how often this idea is asked in exams`}
+                  className="pointer-events-none absolute z-20"
+                  style={{ right: `${(1 - box.x0) * 100 + 0.8}%`, top: `${box.y0 * 100}%` }}
+                >
+                  <ExamHeat heat={chunk.exam_heat ?? 0} compact />
+                </span>
+              )}
               {chunk.notation_changes.length > 0 && (
                 <button
                   key={`${chunk.chunk_id}-${index}-notation`}
@@ -206,6 +232,8 @@ export default function Home() {
   const [fogData, setFogData] = useState<FogData | null>(null);
   const [fogFilter, setFogFilter] = useState<"All" | "Physics" | "Chemistry">("All");
   const [view, setView] = useState<"pdf" | "fog">("pdf");
+  const [lastPractice, setLastPractice] = useState<{ concept?: string; pattern?: string; chunkId?: number }>({});
+  const [practiceMessage, setPracticeMessage] = useState<string | null>(null);
 
   async function refreshColours(docId: number) {
     setColours(await api.colours(docId));
@@ -319,10 +347,19 @@ export default function Home() {
     }
   }
 
-  async function practice(conceptKey = "radioactive_decay_law", patternKey?: string) {
-    setSubmission(null); setChoice(""); setConfidence("");
+  // Practice follows what the student is looking at: an explicit concept (blind spot / Fog map tile),
+  // else the open section, else the open document's main topic.
+  async function practice(target: { concept?: string; pattern?: string; chunkId?: number } = {}) {
+    const resolved = target.concept || target.chunkId ? target : { chunkId: selectedChunk?.chunk_id };
+    setSubmission(null); setChoice(""); setConfidence(""); setPracticeMessage(null);
+    setLastPractice(resolved);
     setView("pdf");
-    try { setMcq(await api.mcq(conceptKey, patternKey)); } catch { setMcq(null); }
+    try {
+      setMcq(await api.mcq({ ...resolved, documentId: doc?.id }));
+    } catch (error) {
+      setMcq(null);
+      setPracticeMessage(error instanceof Error ? error.message : "No question is available.");
+    }
   }
 
   async function submit() {
@@ -357,6 +394,7 @@ export default function Home() {
         student_id: studentId,
         document_id: doc.id,
         message,
+        chunk_id: selectedChunk?.chunk_id,
       });
       setChatMessages((messages) => [
         ...messages,
@@ -423,7 +461,7 @@ export default function Home() {
                 data={fogData}
                 filter={fogFilter}
                 onFilter={setFogFilter}
-                onPractice={practice}
+                onPractice={(conceptKey, patternKey) => practice({ concept: conceptKey, pattern: patternKey })}
               />
             ) : (
               <div className="p-6 text-sm text-slate-500">Loading Fog of War...</div>
@@ -453,8 +491,9 @@ export default function Home() {
 
         <aside className="overflow-y-auto border-l border-slate-300 bg-white p-4">
           <button onClick={() => practice()} className="w-full rounded-lg bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900">
-            Practice: Radioactive decay
+            {selectedChunk ? "Practice this section" : "Practice this document"}
           </button>
+          {practiceMessage && <p className="mt-2 rounded bg-amber-50 p-2 text-xs text-amber-800">{practiceMessage}</p>}
 
           {blindSpots.map((blindSpot) => (
             <div key={blindSpot.misconception_key} className="mt-4 rounded-xl border border-purple-400 bg-purple-50 p-4">
@@ -466,7 +505,7 @@ export default function Home() {
                 {blindSpot.incorrect_sure_attempts} distinct confident incorrect answers
               </p>
               <button
-                onClick={() => practice(blindSpot.concept_key)}
+                onClick={() => practice({ concept: blindSpot.concept_key })}
                 className="mt-3 w-full rounded-lg bg-purple-700 px-3 py-2 text-xs font-semibold text-white"
               >
                 Targeted practice: {blindSpot.concept_name}
@@ -522,6 +561,11 @@ export default function Home() {
                 <b>{selectedChunk.colour}</b>
               </div>
               <p className="mt-2 text-sm text-slate-600">{selectedChunk.reason}</p>
+              {(selectedChunk.exam_heat ?? 0) > 0 && (
+                <div className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+                  <ExamHeat heat={selectedChunk.exam_heat ?? 0} /> Exam heat {selectedChunk.exam_heat}/5
+                </div>
+              )}
               <p className="mt-3 rounded bg-slate-50 p-3 text-xs leading-5 text-slate-700">{selectedChunk.text}</p>
               {selectedChunk.notation_changes.map((change, index) => (
                 <div key={`${change.rule_key}-${index}`} className="mt-3 rounded-xl border border-sky-300 bg-sky-50 p-3">
@@ -560,7 +604,10 @@ export default function Home() {
 
           {mcq && (
             <div className="mt-5 rounded-xl border border-slate-300 p-4">
-              <div className="text-xs text-slate-500">{mcq.pattern.name}</div>
+              <div className="text-xs text-slate-500">
+                {mcq.concept ? `${mcq.concept.name} · ` : ""}{mcq.pattern.name}
+                {typeof mcq.variants_left === "number" ? ` · ${mcq.variants_left} new variants left` : ""}
+              </div>
               <h3 className="mt-2 font-semibold">{mcq.stem}</h3>
               <div className="mt-3 space-y-2">
                 {mcq.options.map((option) => (
@@ -578,7 +625,7 @@ export default function Home() {
                   </button>
                 ))}
               </div>
-              <button disabled={!choice || !confidence} onClick={submit}
+              <button disabled={!choice || !confidence || !!submission} onClick={submit}
                 className="mt-3 w-full rounded bg-slate-900 py-2 text-sm font-semibold text-white disabled:opacity-40">Submit answer</button>
             </div>
           )}
@@ -588,6 +635,12 @@ export default function Home() {
               <b>{submission.correct ? "Correct" : "Incorrect"}</b>{submission.duplicate ? " · duplicate submission" : ""}
               <p className="mt-1">{submission.explanation}</p>
               {!submission.correct && <p className="mt-1 font-semibold">Correct option: {submission.correct_option}</p>}
+              <button
+                onClick={() => practice(lastPractice)}
+                className="mt-3 w-full rounded bg-emerald-800 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
+              >
+                Next question →
+              </button>
             </div>
           )}
 
@@ -596,6 +649,7 @@ export default function Home() {
             {Object.entries(COLOURS).map(([key, value]) => (
               <div key={key} className="mt-2 flex items-center gap-2 text-xs"><span className="h-3 w-3 rounded" style={{ background: value.bg, border: `1px solid ${value.border}` }} />{value.label}</div>
             ))}
+            <div className="mt-2 flex items-center gap-2 text-xs"><ExamHeat heat={4} compact />Exam heat (bars left of a section)</div>
           </div>
         </aside>
       </div>

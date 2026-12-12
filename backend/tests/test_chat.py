@@ -78,3 +78,35 @@ def test_chat_retrieves_radioactivity_context_and_saves_history(tmp_path, monkey
             assert "Sources: pages" in messages[-1]["content"]
 
         assert db.scalar(select(m.ChatMessage).where(m.ChatMessage.user_id == student.id)) is not None
+
+
+def test_chat_context_stays_on_the_open_document(tmp_path, monkeypatch):
+    """A thermodynamics question on a thermodynamics PDF must not drag in Gamow or other unrelated concepts,
+    and an unrelated question falls back to the document's own topics with a warning note."""
+    from app.chat.service import build_chat_context
+    from app.config import settings
+
+    thermo = ROOT / "data" / "demo_pdfs" / "thermodynamics_first_law_reference.pdf"
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        load_into_db(db, read_seed_files(SEEDS))
+        seed_demo_student(db)
+        doc, _ = register_pdf(db, thermo.name, thermo.read_bytes())
+        process_document(db, doc.id)
+        asyncio.run(tag_document(db, doc.id, use_llm=False))
+        student = db.scalar(select(m.User).where(m.User.name == "Demo Student"))
+
+        on_topic = build_chat_context(db, student.id, doc.id, "Why is work negative in the chemistry first law?")
+        assert "gamow_tunnelling" not in on_topic.prompt
+        assert "first_law" in on_topic.prompt
+        assert "NOTE: the question does not match" not in on_topic.prompt
+
+        off_topic = build_chat_context(db, student.id, doc.id, "Explain Gamow tunnelling in alpha decay")
+        assert "gamow_tunnelling" not in off_topic.prompt
+        assert "NOTE: the question does not match" in off_topic.prompt
+
+        chunk = db.scalar(select(m.Chunk).where(m.Chunk.document_id == doc.id).order_by(m.Chunk.id))
+        with_chunk = build_chat_context(db, student.id, doc.id, "What does this mean?", chunk.id)
+        assert "SECTION THE STUDENT HAS OPEN" in with_chunk.prompt
