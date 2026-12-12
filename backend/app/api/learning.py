@@ -153,8 +153,10 @@ def get_colours(doc_id: int, db: Session = Depends(get_db)):
     # Exam heat (0-5) comes from the student-free tag layer; add it to each coloured chunk for the heat bars.
     chunk_ids = [c["chunk_id"] for c in result["chunks"]]
     heat = {t.chunk_id: t.exam_heat or 0 for t in db.scalars(select(m.ChunkTag).where(m.ChunkTag.chunk_id.in_(chunk_ids)))} if chunk_ids else {}
+    kinds = {ch.id: ch.chunk_type for ch in db.scalars(select(m.Chunk).where(m.Chunk.id.in_(chunk_ids)))} if chunk_ids else {}
     for c in result["chunks"]:
         c["exam_heat"] = int(heat.get(c["chunk_id"], 0))
+        c["chunk_type"] = kinds.get(c["chunk_id"], "paragraph")
     return result
 
 
