@@ -8,11 +8,11 @@ import {
 } from "@/lib/api";
 
 const COLOURS: Record<string, { bg: string; border: string; label: string }> = {
-  GREY: { bg: "rgba(128,128,128,.28)", border: "#6b7280", label: "Outside syllabus" },
-  PURPLE: { bg: "rgba(126,87,194,.32)", border: "#7e57c2", label: "Blind spot" },
-  GREEN: { bg: "rgba(46,125,50,.28)", border: "#2e7d32", label: "Mastered" },
-  YELLOW: { bg: "rgba(251,192,45,.34)", border: "#e0a800", label: "Known bridge" },
-  RED: { bg: "rgba(211,47,47,.28)", border: "#d32f2f", label: "New / unmastered" },
+  GREY: { bg: "rgba(148,163,184,.14)", border: "rgba(148,163,184,.40)", label: "Not in your syllabus" },
+  PURPLE: { bg: "rgba(167,139,250,.18)", border: "rgba(167,139,250,.50)", label: "Worth a second look" },
+  GREEN: { bg: "rgba(110,200,150,.20)", border: "rgba(110,200,150,.55)", label: "You've got this" },
+  YELLOW: { bg: "rgba(250,204,21,.20)", border: "rgba(234,179,8,.45)", label: "Looks familiar" },
+  RED: { bg: "rgba(252,165,165,.18)", border: "rgba(252,165,165,.55)", label: "New to you" },
 };
 
 // Exam heat: 5 small bars, filled according to 0-5. Hotter = asked more often in exams.
@@ -24,7 +24,7 @@ function ExamHeat({ heat, compact = false }: { heat: number; compact?: boolean }
       {[1, 2, 3, 4, 5].map((i) => (
         <span key={i} style={{
           width: w, height: h * (0.55 + 0.09 * i), borderRadius: 1,
-          background: i <= level ? (level >= 4 ? "#dc2626" : level >= 2 ? "#f97316" : "#fbbf24") : "#d1d5db",
+          background: i <= level ? (level >= 4 ? "#f9a8a8" : level >= 2 ? "#fdba74" : "#fcd34d") : "#e7e5e4",
         }} />
       ))}
     </span>
@@ -32,10 +32,10 @@ function ExamHeat({ heat, compact = false }: { heat: number; compact?: boolean }
 }
 
 const FOG_STYLES = {
-  FOG: { card: "border-slate-300 bg-slate-50", badge: "bg-slate-200 text-slate-700", label: "Fog" },
-  EXPLORED: { card: "border-amber-300 bg-amber-50", badge: "bg-amber-200 text-amber-900", label: "Explored" },
-  CLEARED: { card: "border-emerald-400 bg-emerald-50", badge: "bg-emerald-700 text-white", label: "Cleared" },
-  PURPLE: { card: "border-purple-400 bg-purple-50", badge: "bg-purple-700 text-white", label: "Possible misconception" },
+  FOG: { card: "border-stone-200 bg-stone-50", badge: "bg-stone-200 text-stone-700", label: "Fog" },
+  EXPLORED: { card: "border-amber-200 bg-amber-50", badge: "bg-amber-100 text-amber-900", label: "Explored" },
+  CLEARED: { card: "border-teal-200 bg-teal-50", badge: "bg-teal-600 text-white", label: "Cleared" },
+  PURPLE: { card: "border-violet-200 bg-violet-50", badge: "bg-violet-500 text-white", label: "Second look" },
 };
 
 function FogDashboard({
@@ -52,14 +52,14 @@ function FogDashboard({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold">Fog of War</h2>
-          <p className="mt-1 text-sm text-slate-600">Question-pattern progress from your stored attempts.</p>
+          <p className="mt-1 text-sm text-slate-600">Your progress on each type of question. Tap a card to practise it.</p>
         </div>
         <div className="flex gap-2">
           {(["All", "Physics", "Chemistry"] as const).map((value) => (
             <button
               key={value}
               onClick={() => onFilter(value)}
-              className={`rounded-full px-3 py-1 text-sm ${filter === value ? "bg-slate-900 text-white" : "border border-slate-300 bg-white"}`}
+              className={`rounded-full px-3 py-1 text-sm ${filter === value ? "bg-teal-700 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}
             >
               {value}
             </button>
@@ -72,15 +72,15 @@ function FogDashboard({
           ["Patterns", data.statistics.total],
           ["Attempted", data.statistics.attempted],
           ["Cleared", data.statistics.cleared],
-          ["Purple", data.statistics.purple],
+          ["Second look", data.statistics.purple],
         ].map(([label, value]) => (
-          <div key={String(label)} className="rounded-xl border border-slate-300 bg-white p-3 shadow-sm">
-            <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
+          <div key={String(label)} className="rounded-2xl border border-stone-200 bg-white p-3">
+            <div className="text-xs text-slate-500">{label}</div>
             <div className="mt-1 text-2xl font-bold">{value}</div>
           </div>
         ))}
       </div>
-      <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm">
+      <div className="mt-3 rounded-2xl bg-teal-50 p-3 text-sm text-teal-900">
         <b>{data.statistics.cleared_percentage}% cleared</b>
         {" · "}
         {data.statistics.explored} explored
@@ -101,7 +101,7 @@ function FogDashboard({
                     <button
                       key={pattern.pattern_id}
                       onClick={() => onPractice(pattern.concept_key, pattern.pattern_key)}
-                      className={`rounded-xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow ${style.card}`}
+                      className={`rounded-2xl border p-4 text-left transition hover:shadow-sm ${style.card}`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <b className="text-sm leading-5">{pattern.pattern_name}</b>
@@ -167,20 +167,20 @@ function PdfPage({
             <Fragment key={`${chunk.chunk_id}-${index}`}>
               <button
                 key={`${chunk.chunk_id}-${index}`}
-                title={`${chunk.colour}: ${chunk.reason}`}
-                aria-label={`${chunk.colour} paragraph`}
+                title={`${style.label}: ${chunk.reason}`}
+                aria-label={`${style.label} paragraph`}
                 onClick={() => onChunk(chunk)}
                 className="absolute z-10 cursor-pointer transition hover:brightness-95"
                 style={{
                   left: `${box.x0 * 100}%`, top: `${box.y0 * 100}%`,
                   width: `${(box.x1 - box.x0) * 100}%`, height: `${(box.y1 - box.y0) * 100}%`,
-                  background: style.bg, border: `1px solid ${style.border}`, borderRadius: 3,
+                  background: style.bg, border: `1px solid ${style.border}`, borderRadius: 6,
                 }}
               />
-              {(chunk.exam_heat ?? 0) > 0 && chunk.colour !== "GREY" && (
+              {chunk.chunk_type === "heading" && (chunk.exam_heat ?? 0) >= 3 && chunk.colour !== "GREY" && (
                 <span
                   key={`${chunk.chunk_id}-${index}-heat`}
-                  title={`Exam heat ${chunk.exam_heat}/5: how often this idea is asked in exams`}
+                  title={`Often asked in exams (${chunk.exam_heat}/5)`}
                   className="pointer-events-none absolute z-20"
                   style={{ right: `${(1 - box.x0) * 100 + 0.8}%`, top: `${box.y0 * 100}%` }}
                 >
@@ -190,10 +190,10 @@ function PdfPage({
               {chunk.notation_changes.length > 0 && (
                 <button
                   key={`${chunk.chunk_id}-${index}-notation`}
-                  title="Compare Physics and Chemistry notation"
+                  title="This is written differently in Physics and Chemistry. Tap to compare."
                   aria-label="Notation marker"
                   onClick={() => onChunk(chunk)}
-                  className="absolute z-20 flex h-6 w-6 items-center justify-center rounded-full border border-sky-700 bg-sky-100 text-xs font-bold text-sky-900 shadow"
+                  className="absolute z-20 flex h-5 w-5 items-center justify-center rounded-full border border-sky-300 bg-sky-50 text-[10px] text-sky-700 hover:bg-sky-100"
                   style={{
                     left: `${Math.min(box.x1 * 100 + 0.8, 96)}%`,
                     top: `${box.y0 * 100}%`,
@@ -232,6 +232,7 @@ export default function Home() {
   const [fogData, setFogData] = useState<FogData | null>(null);
   const [fogFilter, setFogFilter] = useState<"All" | "Physics" | "Chemistry">("All");
   const [view, setView] = useState<"pdf" | "fog">("pdf");
+  const [showHighlights, setShowHighlights] = useState(true);
   const [lastPractice, setLastPractice] = useState<{ concept?: string; pattern?: string; chunkId?: number }>({});
   const [practiceMessage, setPracticeMessage] = useState<string | null>(null);
 
@@ -405,7 +406,7 @@ export default function Home() {
         },
       ]);
     } catch (error) {
-      setChatError(error instanceof Error ? error.message : "Ask Prism failed.");
+      setChatError(error instanceof Error ? error.message : "EduPrism could not answer just now. Please try again.");
     } finally {
       setChatLoading(false);
     }
@@ -414,42 +415,53 @@ export default function Home() {
   const pages = pdf ? Array.from({ length: pdf.numPages }, (_, index) => index + 1) : [];
 
   return (
-    <main className="h-screen overflow-hidden bg-[#edf0e8] text-slate-900">
-      <header className="flex h-16 items-center justify-between border-b border-slate-300 bg-white px-5">
-        <div>
-          <h1 className="sr-only">Prism</h1>
-          <div className="text-xl font-bold tracking-tight">Prism</div>
-          <div className="text-xs text-slate-500">Personalised study workspace</div>
+    <main className="h-screen overflow-hidden bg-[#f6f4ef] text-stone-800">
+      <header className="flex h-16 items-center justify-between border-b border-stone-200 bg-white px-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-lg font-bold text-white" aria-hidden>E</div>
+          <div>
+            <h1 className="sr-only">EduPrism</h1>
+            <div className="text-lg font-semibold leading-tight tracking-tight">EduPrism</div>
+            <div className="text-xs text-stone-500">Study smarter, one section at a time</div>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setView((current) => current === "pdf" ? "fog" : "pdf")}
-            className="rounded border border-slate-300 px-3 py-1 text-sm font-semibold"
+            onClick={() => setShowHighlights((v) => !v)}
+            className={`rounded-full px-4 py-1.5 text-sm font-medium ${showHighlights ? "bg-teal-50 text-teal-800 hover:bg-teal-100" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}
+            title="Turn the colour highlights on or off if the page feels busy"
           >
-            {view === "pdf" ? "Fog of War" : "PDF Viewer"}
+            Highlights {showHighlights ? "on" : "off"}
           </button>
-          <button onClick={() => setZoom((z) => Math.max(0.7, z - 0.15))} className="rounded border px-3 py-1">−</button>
-          <span className="w-12 text-center text-sm">{Math.round(zoom * 100)}%</span>
-          <button onClick={() => setZoom((z) => Math.min(2, z + 0.15))} className="rounded border px-3 py-1">+</button>
+          <button
+            onClick={() => setView((current) => current === "pdf" ? "fog" : "pdf")}
+            className="rounded-full bg-stone-100 px-4 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-200"
+          >
+            {view === "pdf" ? "Fog of War" : "Back to reading"}
+          </button>
+          <button onClick={() => setZoom((z) => Math.max(0.7, z - 0.15))} className="rounded-full bg-stone-100 px-3 py-1 hover:bg-stone-200" aria-label="Zoom out">−</button>
+          <span className="w-12 text-center text-sm text-stone-600">{Math.round(zoom * 100)}%</span>
+          <button onClick={() => setZoom((z) => Math.min(2, z + 0.15))} className="rounded-full bg-stone-100 px-3 py-1 hover:bg-stone-200" aria-label="Zoom in">+</button>
         </div>
       </header>
 
       <div className="grid h-[calc(100vh-4rem)] grid-cols-[220px_minmax(420px,1fr)_340px]">
-        <aside className="overflow-y-auto border-r border-slate-300 bg-[#f7f8f3] p-3">
+        <aside className="overflow-y-auto border-r border-stone-200 bg-[#faf9f6] p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Library</h2>
-            <label className="cursor-pointer rounded bg-slate-900 px-2 py-1 text-xs font-semibold text-white">
-              {uploading ? "..." : "+ PDF"}
+            <h2 className="font-semibold text-stone-700">My library</h2>
+            <label className="cursor-pointer rounded-full bg-teal-600 px-3 py-1 text-xs font-medium text-white hover:bg-teal-700">
+              {uploading ? "Adding…" : "+ Add PDF"}
               <input type="file" accept="application/pdf" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
             </label>
           </div>
           {documents.map((item) => (
             <button
               key={item.id} onClick={() => selectDocument(item)}
-              className={`mb-2 w-full rounded-lg border p-3 text-left ${doc?.id === item.id ? "border-emerald-700 bg-white shadow" : "border-slate-200 bg-white/60"}`}
+              title={item.filename}
+              className={`mb-2 w-full rounded-2xl border p-3 text-left transition ${doc?.id === item.id ? "border-teal-500 bg-white shadow-sm" : "border-transparent bg-white/70 hover:bg-white"}`}
             >
-              <div className="truncate text-sm font-semibold">{item.filename}</div>
-              <div className="mt-1 text-xs text-slate-500">{item.status} · {item.pages} pages</div>
+              <div className="truncate text-sm font-medium">{item.filename.replace(/\.pdf$/i, "").replace(/_/g, " ")}</div>
+              <div className="mt-1 text-xs text-stone-500">{item.status === "ready" ? `${item.pages} page${item.pages === 1 ? "" : "s"}` : item.status}</div>
             </button>
           ))}
         </aside>
@@ -469,71 +481,71 @@ export default function Home() {
           ) : (
             <>
           {colours?.shrink && (
-            <div className="absolute left-4 top-4 z-20 rounded-lg border border-slate-300 bg-white/95 p-3 shadow">
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Chapter Shrink</div>
-              <div className="mt-1 text-sm"><b>{colours.shrink.original_pages}</b> pages → <b>{colours.shrink.effective_pages}</b> effective</div>
-              <div className="mt-2 h-2 w-40 overflow-hidden rounded bg-slate-200">
-                <div className="h-full bg-emerald-700" style={{ width: `${Math.max(0, 100 - colours.shrink.percentage_reduction)}%` }} />
+            <div className="absolute left-4 top-4 z-20 rounded-2xl bg-white/95 p-3 shadow-sm">
+              <div className="text-xs font-medium text-stone-500">Chapter Shrink</div>
+              <div className="mt-1 text-sm"><b>{colours.shrink.original_pages}</b> pages → <b>{colours.shrink.effective_pages}</b> to read closely</div>
+              <div className="mt-2 h-2 w-40 overflow-hidden rounded-full bg-stone-200">
+                <div className="h-full rounded-full bg-teal-500" style={{ width: `${Math.max(0, 100 - colours.shrink.percentage_reduction)}%` }} />
               </div>
-              <div className="mt-1 text-xs text-emerald-800">{colours.shrink.percentage_reduction}% reduction</div>
+              <div className="mt-1 text-xs text-teal-800">{colours.shrink.percentage_reduction}% less to read</div>
             </div>
           )}
           <div className="h-full overflow-auto p-16 pt-20">
-            {!pdf && <div className="mx-auto mt-20 max-w-md rounded-xl border bg-white p-6 text-center text-slate-500">Select a ready PDF from the library.</div>}
+            {!pdf && <div className="mx-auto mt-20 max-w-md rounded-2xl bg-white p-6 text-center text-stone-500">Pick a PDF from your library to start reading.</div>}
             {pdf && pages.map((pageNumber) => (
               <PdfPage key={pageNumber} pdf={pdf} pageNumber={pageNumber} zoom={zoom}
-                chunks={colours?.chunks ?? []} onChunk={chooseChunk} />
+                chunks={showHighlights ? (colours?.chunks ?? []) : []} onChunk={chooseChunk} />
             ))}
           </div>
             </>
           )}
         </section>
 
-        <aside className="overflow-y-auto border-l border-slate-300 bg-white p-4">
-          <button onClick={() => practice()} className="w-full rounded-lg bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900">
+        <aside className="overflow-y-auto border-l border-stone-200 bg-white p-5">
+          <button onClick={() => practice()} className="w-full rounded-2xl bg-teal-600 px-4 py-3 font-medium text-white hover:bg-teal-700">
             {selectedChunk ? "Practice this section" : "Practice this document"}
           </button>
-          {practiceMessage && <p className="mt-2 rounded bg-amber-50 p-2 text-xs text-amber-800">{practiceMessage}</p>}
+          {practiceMessage && <p className="mt-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{practiceMessage}</p>}
 
           {blindSpots.map((blindSpot) => (
-            <div key={blindSpot.misconception_key} className="mt-4 rounded-xl border border-purple-400 bg-purple-50 p-4">
-              <div className="text-xs font-semibold uppercase tracking-wide text-purple-800">Detected blind spot</div>
+            <div key={blindSpot.misconception_key} className="mt-4 rounded-2xl border border-violet-200 bg-violet-50 p-4">
+              <div className="text-xs font-medium text-violet-700">Worth a second look</div>
               <h3 className="mt-2 text-sm font-bold">{blindSpot.concept_name}</h3>
               <p className="mt-2 text-xs leading-5 text-slate-700">{blindSpot.description}</p>
               <p className="mt-2 text-xs leading-5 text-slate-700">{blindSpot.explanation}</p>
-              <p className="mt-2 text-xs text-purple-800">
-                {blindSpot.incorrect_sure_attempts} distinct confident incorrect answers
+              <p className="mt-2 text-xs text-violet-700">
+                You felt sure about {blindSpot.incorrect_sure_attempts} answers that were off
               </p>
               <button
                 onClick={() => practice({ concept: blindSpot.concept_key })}
-                className="mt-3 w-full rounded-lg bg-purple-700 px-3 py-2 text-xs font-semibold text-white"
+                className="mt-3 w-full rounded-full bg-violet-500 px-3 py-2 text-xs font-medium text-white hover:bg-violet-600"
               >
-                Targeted practice: {blindSpot.concept_name}
+                Practise: {blindSpot.concept_name}
               </button>
             </div>
           ))}
 
-          <div className="mt-5 border-t pt-4">
+          <div className="mt-5 border-t border-stone-100 pt-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold">Ask Prism</h2>
-              <span className="text-xs text-slate-500">Grounded in this PDF</span>
+              <h2 className="font-semibold text-stone-700">Ask EduPrism</h2>
+              <span className="text-xs text-stone-500">Answers from this PDF</span>
             </div>
-            <div className="mt-3 max-h-52 space-y-2 overflow-y-auto rounded-lg bg-slate-50 p-3">
+            <div className="mt-3 max-h-60 space-y-2 overflow-y-auto rounded-2xl bg-stone-50 p-3">
               {chatMessages.length === 0 && (
-                <p className="text-xs text-slate-500">Ask about a concept, formula or link to something you already know.</p>
+                <p className="text-xs text-slate-500">Stuck on something? Ask about an idea, a formula, or how it links to something you already know.</p>
               )}
               {chatMessages.map((message, index) => (
-                <div key={message.id ?? index} className={`rounded p-2 text-xs ${message.role === "user" ? "ml-5 bg-slate-900 text-white" : "mr-5 border bg-white"}`}>
-                  <div className="font-semibold">{message.role === "user" ? "You" : "Prism"}</div>
+                <div key={message.id ?? index} className={`rounded-2xl p-3 text-xs ${message.role === "user" ? "ml-5 bg-teal-600 text-white" : "mr-5 bg-white shadow-sm"}`}>
+                  <div className="font-semibold">{message.role === "user" ? "You" : "EduPrism"}</div>
                   <p className="mt-1 whitespace-pre-wrap leading-5">{message.content}</p>
                   {message.source_pages && message.source_pages.length > 0 && (
-                    <p className="mt-2 font-semibold text-emerald-800">Sources: pages {message.source_pages.join(", ")}</p>
+                    <p className="mt-2 font-medium text-teal-700">From pages {message.source_pages.join(", ")}</p>
                   )}
                 </div>
               ))}
-              {chatLoading && <p className="text-xs text-slate-500">Prism is reading the context...</p>}
+              {chatLoading && <p className="text-xs text-slate-500">EduPrism is thinking…</p>}
             </div>
-            {chatError && <p className="mt-2 rounded bg-red-50 p-2 text-xs text-red-700">{chatError}</p>}
+            {chatError && <p className="mt-2 rounded-xl bg-rose-50 p-2 text-xs text-rose-700">{chatError}</p>}
             <form
               onSubmit={(event) => { event.preventDefault(); sendChat(); }}
               className="mt-3 flex gap-2"
@@ -541,13 +553,13 @@ export default function Home() {
               <input
                 value={chatInput}
                 onChange={(event) => setChatInput(event.target.value)}
-                placeholder="Ask a question..."
-                className="min-w-0 flex-1 rounded border border-slate-300 px-3 py-2 text-sm"
+                placeholder="Ask anything about this page…"
+                className="min-w-0 flex-1 rounded-full border border-stone-300 px-4 py-2 text-sm focus:border-teal-500 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!chatInput.trim() || chatLoading || !doc || !studentId}
-                className="rounded bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40"
+                className="rounded-full bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-40"
               >
                 Ask
               </button>
@@ -558,7 +570,7 @@ export default function Home() {
             <div className="mt-4">
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full" style={{ background: COLOURS[selectedChunk.colour].border }} />
-                <b>{selectedChunk.colour}</b>
+                <b className="font-medium">{COLOURS[selectedChunk.colour].label}</b>
               </div>
               <p className="mt-2 text-sm text-slate-600">{selectedChunk.reason}</p>
               {(selectedChunk.exam_heat ?? 0) > 0 && (
@@ -566,10 +578,10 @@ export default function Home() {
                   <ExamHeat heat={selectedChunk.exam_heat ?? 0} /> Exam heat {selectedChunk.exam_heat}/5
                 </div>
               )}
-              <p className="mt-3 rounded bg-slate-50 p-3 text-xs leading-5 text-slate-700">{selectedChunk.text}</p>
+              <p className="mt-3 rounded-2xl bg-stone-50 p-3 text-xs leading-5 text-stone-700">{selectedChunk.text}</p>
               {selectedChunk.notation_changes.map((change, index) => (
-                <div key={`${change.rule_key}-${index}`} className="mt-3 rounded-xl border border-sky-300 bg-sky-50 p-3">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-sky-800">Notation marker</div>
+                <div key={`${change.rule_key}-${index}`} className="mt-3 rounded-2xl border border-sky-200 bg-sky-50 p-3">
+                  <div className="text-xs font-medium text-sky-700">Same idea, written differently</div>
                   <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
                     <div className="rounded bg-white p-2">
                       <b>{change.from_subject}</b><br />{change.original}
@@ -585,25 +597,25 @@ export default function Home() {
           )}
 
           {bridge && (
-            <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4">
-              <div className="text-xs font-semibold uppercase tracking-wide text-amber-800">Cross-subject bridge</div>
+            <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+              <div className="text-xs font-medium text-amber-700">You already know something like this</div>
               <h3 className="mt-2 font-bold">{bridge.familiar_concept.name}</h3>
               <p className="mt-2 text-sm text-slate-700">{bridge.relationship}</p>
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded bg-white p-2"><b>New</b><br />{bridge.selected_concept.equations.join(" · ") || "No formula seeded"}</div>
-                <div className="rounded bg-white p-2"><b>Familiar</b><br />{bridge.familiar_concept.equations.join(" · ") || "No formula seeded"}</div>
+                <div className="rounded bg-white p-2"><b>This page</b><br />{bridge.selected_concept.equations.join(" · ") || "No formula seeded"}</div>
+                <div className="rounded bg-white p-2"><b>What you know</b><br />{bridge.familiar_concept.equations.join(" · ") || "No formula seeded"}</div>
               </div>
               {Object.keys(bridge.variable_mapping).length > 0 && (
                 <div className="mt-3 text-xs">
                   {Object.entries(bridge.variable_mapping).map(([left, right]) => <div key={left}><b>{left}</b> ↔ {right}</div>)}
                 </div>
               )}
-              <p className="mt-3 border-t border-amber-200 pt-3 text-xs"><b>Where analogy breaks:</b> {bridge.breaks}</p>
+              <p className="mt-3 border-t border-amber-200 pt-3 text-xs"><b>Careful, it is not identical:</b> {bridge.breaks}</p>
             </div>
           )}
 
           {mcq && (
-            <div className="mt-5 rounded-xl border border-slate-300 p-4">
+            <div className="mt-5 rounded-2xl border border-stone-200 p-4">
               <div className="text-xs text-slate-500">
                 {mcq.concept ? `${mcq.concept.name} · ` : ""}{mcq.pattern.name}
                 {typeof mcq.variants_left === "number" ? ` · ${mcq.variants_left} new variants left` : ""}
@@ -612,45 +624,46 @@ export default function Home() {
               <div className="mt-3 space-y-2">
                 {mcq.options.map((option) => (
                   <button key={option.label} onClick={() => setChoice(option.label)}
-                    className={`w-full rounded border p-2 text-left text-sm ${choice === option.label ? "border-emerald-700 bg-emerald-50" : "border-slate-200"}`}>
+                    className={`w-full rounded-xl border p-3 text-left text-sm transition ${choice === option.label ? "border-teal-500 bg-teal-50" : "border-stone-200 hover:bg-stone-50"}`}>
                     <b>{option.label}</b> · {option.text}
                   </button>
                 ))}
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-4 text-xs text-stone-500">How sure are you?</div>
+              <div className="mt-2 flex flex-wrap gap-2">
                 {["sure", "fairly", "guessing"].map((level) => (
                   <button key={level} onClick={() => setConfidence(level)}
-                    className={`rounded px-2 py-1 text-xs ${confidence === level ? "bg-slate-900 text-white" : "border"}`}>
+                    className={`rounded-full px-3 py-1 text-xs ${confidence === level ? "bg-teal-600 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}>
                     {level === "fairly" ? "Fairly sure" : level[0].toUpperCase() + level.slice(1)}
                   </button>
                 ))}
               </div>
               <button disabled={!choice || !confidence || !!submission} onClick={submit}
-                className="mt-3 w-full rounded bg-slate-900 py-2 text-sm font-semibold text-white disabled:opacity-40">Submit answer</button>
+                className="mt-3 w-full rounded-full bg-teal-600 py-2 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-40">Check my answer</button>
             </div>
           )}
 
           {submission && (
-            <div className={`mt-4 rounded-lg border p-3 text-sm ${submission.correct ? "border-emerald-300 bg-emerald-50" : "border-red-300 bg-red-50"}`}>
-              <b>{submission.correct ? "Correct" : "Incorrect"}</b>{submission.duplicate ? " · duplicate submission" : ""}
+            <div className={`mt-4 rounded-2xl border p-4 text-sm ${submission.correct ? "border-teal-200 bg-teal-50" : "border-rose-200 bg-rose-50"}`}>
+              <b className="font-medium">{submission.correct ? "Nice, that's right!" : "Not quite, and that's okay."}</b>{submission.duplicate ? " · already answered" : ""}
               <p className="mt-1">{submission.explanation}</p>
-              {!submission.correct && <p className="mt-1 font-semibold">Correct option: {submission.correct_option}</p>}
+              {!submission.correct && <p className="mt-1 font-medium">The right answer is {submission.correct_option}.</p>}
               <button
                 onClick={() => practice(lastPractice)}
-                className="mt-3 w-full rounded bg-emerald-800 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
+                className="mt-3 w-full rounded-full bg-teal-600 py-2 text-sm font-medium text-white hover:bg-teal-700"
               >
                 Next question →
               </button>
             </div>
           )}
 
-          <div className="mt-5 border-t pt-4">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Colour legend</div>
+          <details className="mt-5 border-t border-stone-100 pt-4">
+            <summary className="cursor-pointer text-sm text-stone-600">What do the colours mean?</summary>
             {Object.entries(COLOURS).map(([key, value]) => (
-              <div key={key} className="mt-2 flex items-center gap-2 text-xs"><span className="h-3 w-3 rounded" style={{ background: value.bg, border: `1px solid ${value.border}` }} />{value.label}</div>
+              <div key={key} className="mt-2 flex items-center gap-2 text-xs text-stone-600"><span className="h-3 w-3 rounded" style={{ background: value.bg, border: `1px solid ${value.border}` }} />{value.label}</div>
             ))}
-            <div className="mt-2 flex items-center gap-2 text-xs"><ExamHeat heat={4} compact />Exam heat (bars left of a section)</div>
-          </div>
+            <div className="mt-2 flex items-center gap-2 text-xs text-stone-600"><ExamHeat heat={4} compact />Often asked in exams (beside a heading)</div>
+          </details>
         </aside>
       </div>
     </main>
