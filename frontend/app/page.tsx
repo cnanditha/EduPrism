@@ -15,6 +15,22 @@ const COLOURS: Record<string, { bg: string; border: string; label: string }> = {
   RED: { bg: "rgba(211,47,47,.28)", border: "#d32f2f", label: "New / unmastered" },
 };
 
+// Exam heat: 5 small bars, filled according to 0-5. Hotter = asked more often in exams.
+function ExamHeat({ heat, compact = false }: { heat: number; compact?: boolean }) {
+  const level = Math.max(0, Math.min(5, Math.round(heat)));
+  const w = compact ? 5 : 9, h = compact ? 9 : 14;
+  return (
+    <span className="inline-flex items-end gap-[2px]" role="img" aria-label={`Exam heat ${level} out of 5`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span key={i} style={{
+          width: w, height: h * (0.55 + 0.09 * i), borderRadius: 1,
+          background: i <= level ? (level >= 4 ? "#dc2626" : level >= 2 ? "#f97316" : "#fbbf24") : "#d1d5db",
+        }} />
+      ))}
+    </span>
+  );
+}
+
 const FOG_STYLES = {
   FOG: { card: "border-slate-300 bg-slate-50", badge: "bg-slate-200 text-slate-700", label: "Fog" },
   EXPLORED: { card: "border-amber-300 bg-amber-50", badge: "bg-amber-200 text-amber-900", label: "Explored" },
@@ -161,6 +177,16 @@ function PdfPage({
                   background: style.bg, border: `1px solid ${style.border}`, borderRadius: 3,
                 }}
               />
+              {(chunk.exam_heat ?? 0) > 0 && chunk.colour !== "GREY" && (
+                <span
+                  key={`${chunk.chunk_id}-${index}-heat`}
+                  title={`Exam heat ${chunk.exam_heat}/5: how often this idea is asked in exams`}
+                  className="pointer-events-none absolute z-20"
+                  style={{ right: `${(1 - box.x0) * 100 + 0.8}%`, top: `${box.y0 * 100}%` }}
+                >
+                  <ExamHeat heat={chunk.exam_heat ?? 0} compact />
+                </span>
+              )}
               {chunk.notation_changes.length > 0 && (
                 <button
                   key={`${chunk.chunk_id}-${index}-notation`}
@@ -535,6 +561,11 @@ export default function Home() {
                 <b>{selectedChunk.colour}</b>
               </div>
               <p className="mt-2 text-sm text-slate-600">{selectedChunk.reason}</p>
+              {(selectedChunk.exam_heat ?? 0) > 0 && (
+                <div className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+                  <ExamHeat heat={selectedChunk.exam_heat ?? 0} /> Exam heat {selectedChunk.exam_heat}/5
+                </div>
+              )}
               <p className="mt-3 rounded bg-slate-50 p-3 text-xs leading-5 text-slate-700">{selectedChunk.text}</p>
               {selectedChunk.notation_changes.map((change, index) => (
                 <div key={`${change.rule_key}-${index}`} className="mt-3 rounded-xl border border-sky-300 bg-sky-50 p-3">
@@ -618,6 +649,7 @@ export default function Home() {
             {Object.entries(COLOURS).map(([key, value]) => (
               <div key={key} className="mt-2 flex items-center gap-2 text-xs"><span className="h-3 w-3 rounded" style={{ background: value.bg, border: `1px solid ${value.border}` }} />{value.label}</div>
             ))}
+            <div className="mt-2 flex items-center gap-2 text-xs"><ExamHeat heat={4} compact />Exam heat (bars left of a section)</div>
           </div>
         </aside>
       </div>

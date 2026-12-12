@@ -25,6 +25,7 @@ export type ColouredChunk = {
   chunk_id: number; page: number; colour: "GREY" | "PURPLE" | "GREEN" | "YELLOW" | "RED";
   reason: string; bboxes: { page: number; x0: number; y0: number; x1: number; y1: number }[];
   concept_ids: number[]; text: string;
+  exam_heat?: number; // 0-5, how often this idea is asked in exams (placeholder data for now)
   notation_changes: {
     rule_key: string;
     from_subject: string;

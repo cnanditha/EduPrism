@@ -149,7 +149,13 @@ def update_mastery(concept_key: str, payload: MasteryUpdate, db: Session = Depen
 @router.get("/documents/{doc_id}/colours")
 def get_colours(doc_id: int, db: Session = Depends(get_db)):
     user = _demo_user(db)
-    return colour_chunks(db, doc_id, user.id)
+    result = colour_chunks(db, doc_id, user.id)
+    # Exam heat (0-5) comes from the student-free tag layer; add it to each coloured chunk for the heat bars.
+    chunk_ids = [c["chunk_id"] for c in result["chunks"]]
+    heat = {t.chunk_id: t.exam_heat or 0 for t in db.scalars(select(m.ChunkTag).where(m.ChunkTag.chunk_id.in_(chunk_ids)))} if chunk_ids else {}
+    for c in result["chunks"]:
+        c["exam_heat"] = int(heat.get(c["chunk_id"], 0))
+    return result
 
 
 @router.get("/documents/{doc_id}/shrink")
